@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>이레이저 ERASER — 지워지는 힌트 게임</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Black+Han+Sans&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+:root{
+  --ink:#1f2b37; --ink2:#5b6b7a; --line:#d5dde4; --bg:#e4ebf0; --paper:#ffffff;
+  --frame:#c3ccd4; --accent:#ff5d8f; --accent2:#ffd6e3; --ok:#22a06b; --no:#e5484d;
+  --scale:1;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;color:var(--ink);
+  background:var(--bg);
+  background-image:radial-gradient(#cfd9e1 1px,transparent 1px);background-size:22px 22px;
+  -webkit-tap-highlight-color:transparent;word-break:keep-all;overflow-wrap:break-word;line-break:strict}
+button{font-family:inherit;cursor:pointer}
+input,textarea,select{font-family:inherit;font-size:16px}
+.marker{font-family:'Gaegu','Nanum Pen Script',cursive;font-weight:700}
+.hidden{display:none!important}
+
+/* ===== 공통 요소 ===== */
+.logo{font-family:'Black Han Sans',Pretendard,sans-serif;letter-spacing:.04em;position:relative;display:inline-block;line-height:1}
+.logo{background:linear-gradient(90deg,var(--ink) 0 55%,rgba(31,43,55,.12) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo small{font-family:Pretendard;font-weight:800;font-size:.32em;letter-spacing:0;margin-left:.4em;color:var(--ink2)}
+.btn{border:none;border-radius:999px;padding:.8em 1.4em;font-weight:800;font-size:1em;background:var(--ink);color:#fff;
+  box-shadow:0 3px 0 rgba(0,0,0,.25);transition:transform .08s}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.btn.pink{background:var(--accent)}
+.btn.ghost{background:#fff;color:var(--ink);box-shadow:0 0 0 2px var(--line) inset}
+.btn.sm{padding:.45em .9em;font-size:.85em}
+.btn.ok{background:var(--ok)} .btn.no{background:var(--no)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.field label{font-weight:700;font-size:.9em;color:var(--ink2)}
+.inp{border:2px solid var(--line);border-radius:12px;padding:.75em .9em;width:100%;background:#fff;color:var(--ink)}
+.inp:focus{outline:none;border-color:var(--ink)}
+.card{background:#fff;border-radius:18px;padding:18px;box-shadow:0 2px 0 var(--line),0 8px 24px rgba(31,43,55,.08)}
+.catb{display:inline-flex;align-items:center;gap:.3em;background:var(--c);color:#fff;font-weight:800;border-radius:999px;padding:.25em .75em;font-size:.85em;white-space:nowrap}
+.catb.q{--c:#7a8794}
+.chip{display:inline-flex;align-items:center;gap:.25em;border-radius:999px;padding:.15em .6em;font-size:.78em;font-weight:700;background:#eef2f5;color:var(--ink2);white-space:nowrap}
+.chip.need{background:#fff1c2;color:#8a5a00}
+.chip.done{background:#dcf5e8;color:#16774c}
+.chip.off{background:#eceff2;color:#9aa6b2}
+.dot{width:.55em;height:.55em;border-radius:50%;background:#3ad17d;display:inline-block;flex:none}
+.dot.off{background:#c3ccd4}
+#toast{visibility:hidden;position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-weight:700;z-index:99;transition:transform .25s;max-width:90vw;text-align:center}
+#toast.show{transform:translateX(-50%) translateY(0);visibility:visible}
+.testbar{background:#fff3c4;color:#7a5600;font-size:.85em;font-weight:700;text-align:center;padding:6px 10px}
+.testbar a{color:inherit}
+.foot{text-align:center;color:var(--ink2);font-size:.8em;padding:18px 0 26px}
+
+/* ===== 화이트보드 ===== */
+.wb{position:relative;background:var(--paper);border-radius:16px;border:9px solid var(--frame);
+  box-shadow:inset 0 0 0 2px #f1f4f7,0 10px 22px rgba(31,43,55,.13);padding:14px 16px 22px}
+.wb::after{content:'';position:absolute;left:18%;right:18%;bottom:-17px;height:8px;border-radius:0 0 8px 8px;background:#a9b4be}
+.wb-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.wb-head .who{font-weight:800}
+.clues{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.clue{position:relative;font-family:'Gaegu',cursive;font-weight:700;font-size:1.55em;line-height:1.2;padding:.15em .5em;border-radius:10px;border:2px dashed transparent;color:#183b8c;overflow:hidden}
+.clue:nth-child(3n+2){color:#b3261e}.clue:nth-child(3n){color:#146c43}
+.clue.pick{cursor:pointer;border-color:#e3e8ed}
+.clue.pick:hover{background:#f6f8fa}
+.clue.sel{border-color:var(--accent);background:var(--accent2)}
+.clue.sel::before{content:'🧽 지울 힌트';position:absolute;right:8px;top:50%;transform:translateY(-50%);font-family:Pretendard;font-size:.45em;font-weight:800;color:#c2185b}
+.clue.gone{color:transparent!important;background:
+  radial-gradient(ellipse at 20% 50%,rgba(120,135,150,.18),transparent 60%),
+  radial-gradient(ellipse at 55% 40%,rgba(120,135,150,.22),transparent 55%),
+  radial-gradient(ellipse at 85% 60%,rgba(120,135,150,.15),transparent 60%);user-select:none}
+.clue.gone::after{content:'지워진 힌트';position:absolute;left:.6em;top:50%;transform:translateY(-50%);font-family:Pretendard;font-size:.5em;font-weight:700;color:#9aa6b2}
+.clue.erasing{animation:fadeE .8s forwards}
+.clue.erasing::after{content:'';position:absolute;top:10%;width:2.2em;height:80%;border-radius:6px;background:linear-gradient(#ff8fb1 0 55%,#3a4a5a 55%);animation:rub .8s ease-in-out forwards}
+@keyframes rub{0%{left:-15%}25%{left:60%}50%{left:5%}75%{left:75%}100%{left:105%}}
+@keyframes fadeE{0%{}100%{color:rgba(0,0,0,.08);filter:blur(3px)}}
+.reveal .clue{font-size:1.25em}
+.clue .by{font-family:Pretendard;font-size:.5em;font-weight:700;color:#9aa6b2;margin-left:.4em}
+.clue.struck{color:#9aa6b2!important;text-decoration:line-through;text-decoration-thickness:3px}
+.answer{font-family:'Black Han Sans',Pretendard;font-size:2em;margin:4px 0 10px}
+
+/* ===== 홈 ===== */
+.home{max-width:980px;margin:0 auto;padding:28px 16px}
+.hero{text-align:center;margin:18px 0 26px}
+.hero .logo{font-size:clamp(56px,12vw,104px)}
+.hero p{color:var(--ink2);font-weight:600;margin:12px 0 0}
+.joinbox{max-width:400px;margin:0 auto}
+.joinbox .inp{font-size:18px;text-align:center}
+.joinbox #jCode{font-family:'Black Han Sans',Pretendard;font-size:30px;letter-spacing:.3em}
+.joinbox #jCode::placeholder{font-family:Pretendard;font-size:18px;letter-spacing:0}
+.btn{white-space:nowrap}
+.homelinks{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:22px}
+.homelinks .btn{font-size:.9em}
+.rules{margin-top:18px}
+.rules summary{font-weight:800;cursor:pointer}
+.rules ol{line-height:1.7;padding-left:1.2em}
+
+/* ===== 학생 화면 ===== */
+.ps{max-width:760px;margin:0 auto;padding:12px 12px 30px}
+.ptop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border-radius:16px;padding:10px 14px;box-shadow:0 2px 0 var(--line);margin-bottom:14px}
+.ptop .logo{font-size:22px}
+.ptop .sp{flex:1}
+.ptop .me{font-weight:800}
+.ptop .score{background:var(--ink);color:#fff;border-radius:999px;padding:.2em .7em;font-weight:800}
+.task h2{margin:4px 0 12px;font-size:1.25em}
+.task .hint{color:var(--ink2);font-size:.9em;margin:6px 0 12px}
+.cardpick{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px}
+.cp{display:flex;align-items:center;gap:10px;border:3px solid transparent;border-radius:14px;padding:10px 12px;background:#f6f8fa;text-align:left;font-size:1em;color:var(--ink)}
+.cp .w{font-family:'Gaegu',cursive;font-weight:700;font-size:1.6em;line-height:1}
+.cp.sel{border-color:var(--c);background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.cluein{display:flex;flex-direction:column;gap:8px}
+.cluein .row{display:flex;align-items:center;gap:8px}
+.cluein .n{width:1.8em;height:1.8em;border-radius:50%;background:#eef2f5;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.cluein input{font-family:'Gaegu',cursive;font-weight:700;font-size:1.35em;padding:.35em .6em}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.queue{display:inline-flex;align-items:center;gap:6px;background:#fff1c2;color:#8a5a00;font-weight:800;border-radius:999px;padding:.3em .8em;font-size:.85em}
+.cluein input.bad{border-color:var(--no);background:#fff5f5}
+.cmsg{color:var(--no);font-size:.82em;font-weight:700;margin:-4px 0 0 2.6em}
+.cmsg:empty{display:none}
+.guessin{font-family:'Gaegu',cursive;font-weight:700;font-size:1.6em!important}
+.step{display:inline-flex;align-items:center;justify-content:center;width:1.6em;height:1.6em;border-radius:50%;background:var(--ink);color:#fff;font-weight:800;font-size:.85em;margin-right:6px}
+.waitbox{text-align:center;padding:26px 16px}
+.waitbox .big{font-size:3em}
+.names{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+.side{margin-top:18px;display:grid;gap:14px}
+.mlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mlist li{display:flex;align-items:center;gap:8px}
+.mlist .nm{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mlist .sc{font-weight:800;min-width:2.2em;text-align:right}
+.mlist li.meRow .nm{color:var(--accent)}
+.reveals{display:grid;gap:22px}
+.glist{list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:2px dashed var(--line);display:flex;flex-direction:column;gap:4px}
+.glist li{display:flex;gap:8px;align-items:center}
+.glist .g{font-family:'Gaegu',cursive;font-weight:700;font-size:1.3em}
+.glist .mk{font-weight:900;width:1.4em;text-align:center}
+.glist .mk.o{color:var(--ok)} .glist .mk.x{color:var(--no)}
+.pts{margin-top:8px;font-weight:800;color:var(--accent)}
+.votebox{text-align:center}
+.votebox .gq{font-family:'Gaegu',cursive;font-weight:700;font-size:2.2em;margin:6px 0}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:16px 0}
+.podium .pd{background:#fff;border-radius:14px 14px 0 0;padding:10px 12px;text-align:center;min-width:90px;box-shadow:0 2px 0 var(--line)}
+.podium .pd b{display:block;font-size:1.1em}
+.podium .p1{height:150px;background:#ffe27a}.podium .p2{height:115px;background:#e5e9ee}.podium .p3{height:90px;background:#f3c9a5}
+.podium .medal{font-size:1.8em}
+
+/* ===== 선생님 대기실 ===== */
+.host{max-width:1200px;margin:0 auto;padding:16px}
+.hl{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:16px}
+@media (max-width:860px){.hl{grid-template-columns:1fr}}
+.codebig{font-family:'Black Han Sans';font-size:72px;letter-spacing:.08em;line-height:1;margin:6px 0}
+.joinurl{font-size:.85em;color:var(--ink2);word-break:break-all}
+#qr{margin-top:10px;display:flex;justify-content:center}
+#qr img,#qr canvas{width:180px!important;height:180px!important}
+.set-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.set-row label{font-weight:700}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:10px;border-radius:12px;border:2px solid var(--line);margin:6px 0;cursor:pointer}
+.opt input{margin-top:3px}
+.opt small{display:block;color:var(--ink2);font-weight:500}
+.opt:has(input:checked){border-color:var(--ink);background:#f6f8fa}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.grp{background:#f6f8fa;border-radius:14px;padding:10px}
+.grp h4{margin:0 0 6px}
+.pl{display:flex;flex-wrap:wrap;gap:6px}
+.pchip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--line);border-radius:999px;padding:.3em .4em .3em .7em;font-weight:700}
+.pchip button{border:none;background:#eef2f5;border-radius:50%;width:1.5em;height:1.5em;line-height:1;color:var(--ink2);font-weight:900;padding:0}
+.pchip.mv{cursor:pointer}
+textarea.inp{min-height:70px;font-size:14px}
+
+/* ===== 전자칠판 / 진행 화면 ===== */
+.bv{padding:14px 16px 24px;font-size:calc(16px*var(--scale))}
+.bv-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#fff;border-radius:18px;padding:10px 16px;box-shadow:0 2px 0 var(--line);margin-bottom:14px}
+.bv-top .logo{font-size:2.1em}
+.bv-top .code{font-family:'Black Han Sans';font-size:2em;letter-spacing:.06em}
+.bv-top .lbl{font-size:.75em;color:var(--ink2);font-weight:700}
+.bv-top .sp{flex:1}
+.bv-body{display:grid;grid-template-columns:1fr minmax(240px,22%);gap:14px;align-items:start}
+@media (max-width:900px){.bv-body{grid-template-columns:1fr}}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(330px*var(--scale)),1fr));gap:14px}
+.tbl{background:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 2px 0 var(--line)}
+.tbl-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.tbl-h b{font-size:1.15em}
+.tbl-h .st{margin-left:auto}
+.minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(130px*var(--scale)),1fr));gap:8px;margin-top:10px}
+.mini{border:4px solid var(--frame);border-radius:10px;padding:6px 8px;background:#fff;font-size:.82em}
+.mini .o{font-weight:800;display:flex;align-items:center;gap:4px}
+.mini .o i{width:.7em;height:.7em;border-radius:3px;background:var(--c);display:inline-block}
+.slots{display:flex;gap:3px;margin:6px 0}
+.slots span{flex:1;height:.7em;border-radius:3px;background:#2d4a8a}
+.slots span.e{background:repeating-linear-gradient(45deg,#e1e6eb 0 3px,#f4f6f8 3px 6px)}
+.slots span.w{background:#fff;border:1.5px dashed #c3ccd4}
+.mini .h{color:var(--ink2);font-weight:700}
+.mini .ans{font-family:'Black Han Sans';font-size:1.25em}
+.mini .hb{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.rank{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.rank li{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:8px}
+.rank li:nth-child(1){background:#fff5c9}.rank li:nth-child(2){background:#f1f3f6}.rank li:nth-child(3){background:#fbe9dc}
+.rank .r{width:1.8em;font-weight:900;text-align:center}
+.rank .nm{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .t{font-size:.75em;color:var(--ink2)}
+.rank .sc{font-weight:900}
+.side-card{background:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 2px 0 var(--line);margin-bottom:14px}
+.side-card h3{margin:0 0 8px;font-size:1.05em}
+.hostbar{display:flex;gap:8px;flex-wrap:wrap}
+.xbtn{border:none;background:#eef2f5;border-radius:8px;padding:.2em .5em;font-size:.75em;font-weight:800;color:var(--ink2)}
+.xbtn.red{background:#ffe1e1;color:#b42318}
+.xbtn.grn{background:#dcf5e8;color:#16774c}
+.chalk .hostonly{display:none!important}
+.pend{background:#fff8e1;border-radius:8px;padding:4px 6px;margin-top:4px}
+.modal{position:fixed;inset:0;background:rgba(20,30,40,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal .card{max-width:640px;width:100%;max-height:88vh;overflow:auto}
+.modal pre{background:#f3f5f7;border-radius:10px;padding:10px;font-size:12px;overflow:auto}
+.count{font-family:'Black Han Sans';font-size:1.4em;color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<div id="modal"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/* ================================================================
+   이레이저 ERASER — 지워지는 힌트 게임 (온라인 전용 + 전자칠판 화면)
+   made by m00n
+   ----------------------------------------------------------------
+   ▼ Firebase 설정: 다른 웹앱에서 쓰던 Realtime Database 설정을
+     아래 null 자리에 붙여 넣으세요. (databaseURL 꼭 포함)
+     비워 두면 '테스트 모드'로 열립니다 (같은 브라우저의 탭끼리만 연결).
+   ================================================================ */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBfJWCTvUXzWvPfULRkLEl4XYLbtqhuOc8",
+  authDomain: "potress-b699b.firebaseapp.com",
+  databaseURL: "https://potress-b699b-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "potress-b699b",
+  storageBucket: "potress-b699b.firebasestorage.app",
+  messagingSenderId: "335140567610",
+  appId: "1:335140567610:web:a323cf6fa1f7f392325303"
+};
+/* 데이터가 저장되는 위치 — 다른 게임의 rooms 와 겹치지 않게 따로 씁니다 */
+const ROOT = 'eraserRooms';
+/* 예시)
+const FIREBASE_CONFIG = {
+  apiKey: "....",
+  authDomain: "....firebaseapp.com",
+  databaseURL: "https://....firebasedatabase.app",
+  projectId: "....",
+  appId: "...."
+};
+*/
+
+/* ===== 카테고리 & 단어 카드 (단어|다른 정답 표기) ===== */
+const CATS = [
+  {id:'media',  name:'영화·만화', icon:'🎬', c:'#e5484d'},
+  {id:'animal', name:'동물',      icon:'🐾', c:'#2f9e6e'},
+  {id:'thing',  name:'사물',      icon:'🧸', c:'#3b7ddd'},
+  {id:'place',  name:'장소·인물', icon:'🗺️', c:'#8b5cf6'},
+  {id:'food',   name:'음식',      icon:'🍙', c:'#f08c2b'},
+];
+const WORDS = {
+media:`겨울왕국|프로즌,토이 스토리|토이스토리,뽀로로|뽀롱뽀롱 뽀로로,해리 포터|해리포터,짱구는 못말려|짱구,포켓몬스터|포켓몬,명탐정 코난|코난,신비아파트,라이온 킹|라이온킹,인사이드 아웃|인사이드아웃,슈렉,알라딘,니모를 찾아서|니모,미니언즈,주토피아,모아나,엘리멘탈,코코,쿵푸팬더|쿵푸 팬더,슈퍼 마리오|슈퍼마리오|마리오,도라에몽,원피스,드래곤볼,아기상어|아기 상어,헬로카봇|카봇,꼬마버스 타요|타요,로보카 폴리|폴리,캐치 티니핑|티니핑,안녕 자두야|자두,검정고무신,런닝맨,신데렐라,백설공주,피노키오,인어공주,미녀와 야수,이웃집 토토로|토토로,센과 치히로의 행방불명|센과 치히로,스파이더맨|스파이더 맨,아이언맨|아이언 맨,어벤져스,배트맨,쥬라기 공원|쥬라기공원|쥬라기 월드,스타워즈|스타 워즈,찰리와 초콜릿 공장,피터 팬|피터팬,곰돌이 푸|푸,네모바지 스폰지밥|스폰지밥,톰과 제리,미키 마우스|미키마우스,구름빵,라바,브레드 이발소|브레드이발소,가디언즈 오브 갤럭시,업,몬스터 주식회사,빨간 머리 앤|빨간머리 앤,흥부와 놀부|흥부 놀부,해와 달이 된 오누이`,
+animal:`사자,호랑이,코끼리,기린,펭귄,북극곰,판다|팬더,캥거루,코알라,하마,악어,거북|거북이,토끼,다람쥐,고슴도치,두더지,박쥐,부엉이,독수리,앵무새,공작,타조,닭,오리,돼지,소|젖소,말,양,염소,낙타,얼룩말,원숭이,고릴라,늑대,여우,너구리,수달,비버,고래,돌고래,상어,문어,오징어,해파리,불가사리,게|꽃게,새우,개구리,뱀,도마뱀,카멜레온,나비,꿀벌|벌,개미,모기,거미,달팽이,무당벌레,사슴벌레,강아지|개,고양이,햄스터,금붕어,참새,까치,비둘기,백조,홍학|플라밍고,나무늘보,치타,물개|바다표범,티라노사우루스|티라노,사슴,곰,말벌,반딧불이`,
+thing:`연필,지우개,가위,풀,자,필통,공책,칠판,우산,시계,안경,거울,칫솔,치약,수건,비누,냉장고,세탁기,전자레인지,선풍기,에어컨,텔레비전|TV|티비,리모컨,스마트폰|휴대폰|핸드폰,컴퓨터,키보드,마우스,이어폰,카메라,자전거,킥보드,신발,양말,모자,장갑,목도리,책가방|가방,지갑,열쇠,자물쇠,사다리,망치,전구,양초|초,풍선,연,줄넘기,축구공,피아노,기타,리코더,탬버린,이불,베개,침대,의자,책상,소파,숟가락,젓가락,냄비,프라이팬,컵,빨대,휴지,마스크,돋보기,나침반,지구본,망원경,로봇,인형,청소기,헤어드라이어|드라이기`,
+place:`학교,도서관,병원,소방서,경찰서,우체국,놀이공원|놀이동산,동물원,수족관|아쿠아리움,박물관,영화관|극장,시장,편의점,공항,기차역,바닷가|해변|바다,수영장,사막,정글,남극,북극,화산,우주,달,제주도,독도,서울,부산,경주,경복궁,남산타워|N서울타워|남산서울타워,에펠탑,피라미드,만리장성,자유의 여신상,세종대왕|세종,이순신,유관순,안중근,김구,장영실,신사임당,정약용,광개토대왕,김유신,을지문덕,강감찬,단군왕검|단군,허준,방정환,윤동주,아인슈타인,에디슨,뉴턴,나폴레옹,링컨,콜럼버스,레오나르도 다빈치|다빈치|레오나르도 다 빈치,모차르트,베토벤,마리 퀴리|퀴리 부인|퀴리,헬렌 켈러,간디,라이트 형제`,
+food:`김치,떡볶이,김밥,라면,비빔밥,불고기,삼겹살,짜장면|자장면,짬뽕,탕수육,치킨,피자,햄버거,스파게티|파스타,돈가스|돈까스,초밥|스시,카레,만두,떡국,송편,호떡,붕어빵,아이스크림,케이크|케잌,도넛|도너츠,마카롱,쿠키,초콜릿|초콜렛,사탕,젤리,팝콘,솜사탕,바나나,사과,딸기,수박,포도,귤,복숭아,파인애플,망고,감자,고구마,옥수수,당근,양파,마늘,달걀|계란,우유,치즈,식빵,샌드위치,핫도그,순대,어묵|오뎅,미역국,삼계탕,냉면,팥빙수|빙수,콜라,떡,김,두부,된장찌개`
+};
+
+/* 힌트로 쓰면 안 되는 번역·외래어 표기 (정답으로는 인정) */
+const TRANS = (() => { const m = {}; `겨울왕국=frozen;토이 스토리=toy story/toy;뽀로로=pororo;해리 포터=harry potter/harry;짱구는 못말려=shin-chan/shinchan/crayon;포켓몬스터=pokemon/pocket monster;명탐정 코난=conan/detective;라이온 킹=lion king/lion;인사이드 아웃=inside out;슈렉=shrek;알라딘=aladdin;니모를 찾아서=finding nemo/nemo;미니언즈=minions/minion;주토피아=zootopia;모아나=moana;엘리멘탈=elemental;코코=coco;쿵푸팬더=kung fu panda/kungfu;슈퍼 마리오=super mario/mario;도라에몽=doraemon;원피스=one piece;드래곤볼=dragon ball/dragonball;아기상어=baby shark/베이비샤크;꼬마버스 타요=tayo;로보카 폴리=poli/robocar;신데렐라=cinderella;백설공주=snow white/스노우화이트;피노키오=pinocchio;인어공주=little mermaid/mermaid/머메이드;미녀와 야수=beauty and the beast/beast/뷰티;이웃집 토토로=totoro;스파이더맨=spider-man/spiderman/spider;아이언맨=iron man/ironman;어벤져스=avengers;배트맨=batman;쥬라기 공원=jurassic park/jurassic;스타워즈=star wars;찰리와 초콜릿 공장=charlie;피터 팬=peter pan;곰돌이 푸=pooh/winnie;네모바지 스폰지밥=spongebob/sponge;톰과 제리=tom and jerry;미키 마우스=mickey mouse/mickey;업=up;몬스터 주식회사=monsters inc/monster;가디언즈 오브 갤럭시=guardians of the galaxy/galaxy;빨간 머리 앤=anne of green gables;사자=lion/라이언;호랑이=tiger/타이거;코끼리=elephant/엘리펀트;기린=giraffe;펭귄=penguin;북극곰=polar bear;판다=panda;캥거루=kangaroo;코알라=koala;하마=hippo/hippopotamus/히포;악어=crocodile/alligator/크로커다일;거북=turtle/tortoise/터틀;토끼=rabbit/bunny/래빗/버니;다람쥐=squirrel;고슴도치=hedgehog;두더지=mole;박쥐=bat/배트;부엉이=owl/아울;독수리=eagle/이글;앵무새=parrot/패럿;공작=peacock;타조=ostrich;닭=chicken/hen/rooster/치킨;오리=duck/덕;돼지=pig/피그;소=cow/ox/카우;말=horse/홀스;양=sheep/lamb/쉽;염소=goat/고트;낙타=camel/카멜;얼룩말=zebra/지브라;원숭이=monkey/몽키;고릴라=gorilla;늑대=wolf/울프;여우=fox/폭스;너구리=raccoon;수달=otter;비버=beaver;고래=whale/웨일;돌고래=dolphin/돌핀;상어=shark/샤크;문어=octopus;오징어=squid;해파리=jellyfish/jelly fish;불가사리=starfish;게=crab/크랩;새우=shrimp/prawn/쉬림프;개구리=frog/프로그;뱀=snake/스네이크;도마뱀=lizard;카멜레온=chameleon;나비=butterfly/버터플라이;꿀벌=bee/honeybee/비;개미=ant/앤트;모기=mosquito;거미=spider/스파이더;달팽이=snail;무당벌레=ladybug/ladybird;사슴벌레=stag beetle/beetle;강아지=puppy/dog/도그/퍼피;고양이=cat/kitty/캣;햄스터=hamster;금붕어=goldfish;참새=sparrow;까치=magpie;비둘기=pigeon/dove;백조=swan/스완;홍학=flamingo;나무늘보=sloth;치타=cheetah;물개=seal/씰;티라노사우루스=tyrannosaurus/t-rex/trex;사슴=deer/디어;곰=bear/베어;말벌=wasp/hornet;반딧불이=firefly;연필=pencil/펜슬;지우개=eraser/이레이저;가위=scissors;풀=glue/글루;자=ruler;필통=pencil case;공책=notebook/note/노트;칠판=blackboard/board/보드;우산=umbrella/엄브렐라;시계=clock/watch/워치/클락;안경=glasses/글라스;거울=mirror/미러;칫솔=toothbrush;치약=toothpaste;수건=towel/타월;비누=soap/솝;냉장고=refrigerator/fridge;세탁기=washing machine/washer;전자레인지=microwave;선풍기=fan/팬;에어컨=air conditioner/aircon;텔레비전=television;리모컨=remote control/remote;스마트폰=smartphone/phone/폰;컴퓨터=computer;키보드=keyboard;마우스=mouse;이어폰=earphone/earphones;카메라=camera;자전거=bicycle/bike/바이크;킥보드=kickboard/scooter/스쿠터;신발=shoes/shoe/슈즈;양말=socks/sock/삭스;모자=hat/cap/캡;장갑=gloves/glove/글러브;목도리=scarf/muffler/머플러/스카프;책가방=bag/backpack/백팩;지갑=wallet/purse;열쇠=key/키;자물쇠=lock/락;사다리=ladder;망치=hammer/해머;전구=light bulb/bulb;양초=candle/캔들;풍선=balloon/벌룬;연=kite/카이트;줄넘기=jump rope;축구공=soccer ball/football/ball/볼;피아노=piano;기타=guitar;리코더=recorder;탬버린=tambourine;이불=blanket;베개=pillow;침대=bed/베드;의자=chair/체어;책상=desk/데스크;소파=sofa/couch;숟가락=spoon/스푼;젓가락=chopsticks/chopstick;냄비=pot;프라이팬=frying pan/pan;컵=cup;빨대=straw/스트로;휴지=tissue/티슈;마스크=mask;돋보기=magnifying glass/magnifier;나침반=compass/컴퍼스;지구본=globe/글로브;망원경=telescope;로봇=robot;인형=doll;청소기=vacuum cleaner/vacuum;헤어드라이어=hair dryer/dryer;학교=school/스쿨;도서관=library/라이브러리;병원=hospital/호스피탈;소방서=fire station;경찰서=police station/police/폴리스;우체국=post office;놀이공원=amusement park/theme park;동물원=zoo/주;수족관=aquarium;박물관=museum/뮤지엄;영화관=movie theater/cinema/theater/시네마;시장=market/마켓;편의점=convenience store;공항=airport/에어포트;기차역=train station/station/스테이션;바닷가=beach/seaside/비치;수영장=swimming pool/pool;사막=desert;정글=jungle;남극=antarctica/south pole;북극=arctic/north pole;화산=volcano;우주=space/universe/스페이스;달=moon/문;제주도=jeju;독도=dokdo;서울=seoul;부산=busan;경주=gyeongju;경복궁=gyeongbokgung;남산타워=namsan tower/namsan;에펠탑=eiffel tower/eiffel;피라미드=pyramid;만리장성=great wall;자유의 여신상=statue of liberty/liberty;세종대왕=sejong;이순신=yi sun-sin;아인슈타인=einstein;에디슨=edison;뉴턴=newton;나폴레옹=napoleon;링컨=lincoln;콜럼버스=columbus;레오나르도 다빈치=da vinci/leonardo;모차르트=mozart;베토벤=beethoven;마리 퀴리=curie/marie;헬렌 켈러=helen keller/keller;간디=gandhi;라이트 형제=wright brothers/wright;김치=kimchi;떡볶이=tteokbokki;김밥=gimbap/kimbap;라면=ramen/ramyeon/noodle/누들;비빔밥=bibimbap;불고기=bulgogi;삼겹살=samgyeopsal/pork belly;짜장면=jajangmyeon;짬뽕=jjamppong;탕수육=sweet and sour pork;치킨=chicken;피자=pizza;햄버거=hamburger/burger/버거;스파게티=spaghetti/pasta;돈가스=pork cutlet/cutlet/커틀릿;초밥=sushi;카레=curry/커리;만두=dumpling/dumplings;떡국=rice cake soup;송편=songpyeon;호떡=hotteok;붕어빵=fish bread/bungeoppang;아이스크림=ice cream/icecream;케이크=cake;도넛=donut/doughnut;마카롱=macaron;쿠키=cookie;초콜릿=chocolate;사탕=candy/캔디;젤리=jelly;팝콘=popcorn;솜사탕=cotton candy;바나나=banana;사과=apple/애플;딸기=strawberry/스트로베리;수박=watermelon/워터멜론;포도=grape/grapes/그레이프;귤=tangerine/mandarin/orange/오렌지;복숭아=peach/피치;파인애플=pineapple;망고=mango;감자=potato/포테이토;고구마=sweet potato;옥수수=corn/콘;당근=carrot/캐럿;양파=onion/어니언;마늘=garlic/갈릭;달걀=egg/에그;우유=milk/밀크;치즈=cheese;식빵=bread/브레드;샌드위치=sandwich;핫도그=hot dog/hotdog;순대=sundae;어묵=fish cake/fishcake;미역국=seaweed soup;삼계탕=samgyetang;냉면=naengmyeon/cold noodles;팥빙수=bingsu/patbingsu;콜라=cola/coke/코크;떡=rice cake/tteok;김=seaweed/laver;두부=tofu/토푸;된장찌개=doenjang`.split(';').forEach(x => { const [k, v] = x.split('='); if (k && v) m[k.trim()] = v.split('/').map(y => y.trim()).filter(Boolean); }); return m; })();
+
+/* ===== 유틸 ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const norm = s => String(s ?? '').toLowerCase().replace(/[\s.,!?~\-_'"·:;()\[\]{}…/\\]/g, '');
+const clone = v => v == null ? v : JSON.parse(JSON.stringify(v));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rid = (p = '') => p + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
+const catOf = id => CATS.find(c => c.id === id) || CATS[0];
+const QS = new URLSearchParams(location.search);
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+function parseWords(s) {
+  return String(s || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean).map(x => {
+    const parts = x.split('|').map(y => y.trim()).filter(Boolean); return { w: parts[0], a: parts.slice(1) };
+  }).filter(x => x.w);
+}
+function buildBank(st) {
+  const b = {};
+  CATS.forEach(c => {
+    let list = st && st.customOnly ? [] : parseWords(WORDS[c.id]);
+    list = list.concat(parseWords(st && st.custom && st.custom[c.id]));
+    if (!list.length) list = parseWords(WORDS[c.id]);
+    b[c.id] = list;
+  });
+  return b;
+}
+
+/* ===== DB 계층: Firebase 또는 테스트용 모의 서버 ===== */
+class MockDB {
+  constructor() {
+    this.key = 'eraser_mock_db_v1'; this.ls = [];
+    try { this.ch = new BroadcastChannel('eraser_mock'); this.ch.onmessage = () => this.emit(); } catch (e) {}
+    window.addEventListener('storage', e => { if (e.key === this.key) this.emit(); });
+  }
+  load() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch (e) { return {}; } }
+  save(d) { localStorage.setItem(this.key, JSON.stringify(d)); if (this.ch) this.ch.postMessage(1); setTimeout(() => this.emit(), 0); }
+  at(d, p) { return p.split('/').filter(Boolean).reduce((o, k) => (o == null ? null : o[k]), d) ?? null; }
+  put(d, p, v) {
+    const ks = p.split('/').filter(Boolean); let o = d;
+    for (let i = 0; i < ks.length - 1; i++) { if (typeof o[ks[i]] !== 'object' || o[ks[i]] === null) o[ks[i]] = {}; o = o[ks[i]]; }
+    const k = ks[ks.length - 1];
+    if (v === null || v === undefined) delete o[k]; else o[k] = clone(v);
+  }
+  async get(p) { return clone(this.at(this.load(), p)); }
+  async set(p, v) { const d = this.load(); this.put(d, p, v); this.save(d); }
+  async update(p, obj) { const d = this.load(); for (const k in obj) this.put(d, p + '/' + k, obj[k]); this.save(d); }
+  async tx(p, fn) { const d = this.load(); const r = fn(clone(this.at(d, p))); if (r === undefined) return { committed: false }; this.put(d, p, r); this.save(d); return { committed: true }; }
+  on(p, cb) { const l = { p, cb, last: undefined }; this.ls.push(l); setTimeout(() => this.emitOne(l), 0); return () => { this.ls = this.ls.filter(x => x !== l); }; }
+  emit() { const d = this.load(); this.ls.forEach(l => this.emitOne(l, d)); }
+  emitOne(l, d) { d = d || this.load(); const v = this.at(d, l.p); const s = JSON.stringify(v); if (s === l.last) return; l.last = s; l.cb(clone(v)); }
+  now() { return Date.now(); }
+}
+class FireDB {
+  constructor(cfg) {
+    firebase.initializeApp(cfg); this.db = firebase.database(); this.off = 0;
+    this.db.ref('.info/serverTimeOffset').on('value', s => { this.off = s.val() || 0; });
+  }
+  async get(p) { return (await this.db.ref(p).get()).val(); }
+  set(p, v) { return this.db.ref(p).set(clone(v)); }
+  update(p, o) { return this.db.ref(p).update(clone(o)); }
+  async tx(p, fn) {
+    const r = await this.db.ref(p).transaction(cur => { const x = fn(clone(cur)); return x === undefined ? undefined : clone(x); });
+    return { committed: r.committed };
+  }
+  on(p, cb) { const ref = this.db.ref(p); const h = s => cb(s.val()); ref.on('value', h); return () => ref.off('value', h); }
+  now() { return Date.now() + this.off; }
+}
+const TEST = !FIREBASE_CONFIG || QS.get('test') === '1';
+let DB;
+try { DB = TEST ? new MockDB() : new FireDB(FIREBASE_CONFIG); }
+catch (e) { console.error(e); DB = new MockDB(); }
+const now = () => DB.now();
+
+/* ===== 앱 상태 ===== */
+const S = {
+  mode: 'home',      // home | player | host | board
+  code: '', pid: '', d: null, unsub: null,
+  chalk: false, scale: 1,
+  pick: -1, erase: -1, busy: false,
+};
+const roomP = () => ROOT + '/' + S.code;
+const meta = () => (S.d && S.d.meta) || {};
+const PL = () => (S.d && S.d.players) || {};
+const TB = () => (S.d && S.d.tables) || {};
+const ST = () => meta().settings || defaultSettings();
+const boardsOf = (tid, r) => (S.d && S.d.boards && S.d.boards[tid] && S.d.boards[tid]['r' + r]) || {};
+const isOnline = p => !!p && !p.removed && (now() - (p.seen || 0) < 25000);
+function defaultSettings() {
+  return { mode: 'simul', tableSize: 4, rounds: 5, turnsEach: 2, redraws: 4, hideCat: false, vote: true, autoSkip: true, revealSec: 15, custom: {}, customOnly: false };
+}
+function totalRounds(t) {
+  const st = ST();
+  return st.mode === 'simul' ? st.rounds : (st.turnsEach * ((t && t.members) || []).length);
+}
+function sortedTables() { return Object.entries(TB()).sort((a, b) => (a[1].no || 0) - (b[1].no || 0)); }
+
+/* ----- 점수 계산: 출제자는 맞힌 사람 1명당 1점, 맞힌 사람 1점 ----- */
+function calcScores() {
+  const sc = {}; for (const id in PL()) sc[id] = 0;
+  const B = (S.d && S.d.boards) || {};
+  for (const tid in B) for (const rk in B[tid]) for (const o in B[tid][rk]) {
+    const g = B[tid][rk][o].guesses || {};
+    for (const gp in g) if (g[gp].ok === true) { sc[gp] = (sc[gp] || 0) + 1; sc[o] = (sc[o] || 0) + 1; }
+  }
+  return sc;
+}
+function rankList() {
+  const sc = calcScores(); const P = PL();
+  const list = Object.entries(P).filter(([id, p]) => !p.removed && (p.table || p.pend || meta().status === 'lobby'))
+    .map(([id, p]) => ({ id, name: p.name, score: sc[id] || 0, table: p.table }));
+  list.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'ko'));
+  let r = 0, prev = null; list.forEach((x, i) => { if (x.score !== prev) { r = i + 1; prev = x.score; } x.rank = r; });
+  return list;
+}
+function tableNo(tid) { const t = TB()[tid]; return t ? t.no : '?'; }
+
+/* ----- 학생 상태 ----- */
+function inboxOf(pid, tid, r) {
+  return Object.entries(boardsOf(tid, r)).filter(([o, b]) => b.st === 'pass' && (b.path || [])[b.ptr] === pid)
+    .sort((a, b) => (a[1].mv || 0) - (b[1].mv || 0));
+}
+function votersFor(members, o, gp) {
+  // 출제자는 점수가 걸려 있어서 빼고, 투표할 사람이 없을 때만 출제자가 판정
+  const v = (members || []).filter(id => id !== gp && id !== o);
+  return v.length ? v : [o];
+}
+function votesOf(pid, tid, r) {
+  const mem = (TB()[tid] || {}).members || [];
+  const out = [];
+  Object.entries(boardsOf(tid, r)).forEach(([o, b]) => {
+    if (b.st !== 'judge') return;
+    const g = b.guesses || {};
+    for (const gp in g) { const x = g[gp]; if (x.pend && x.ok == null && votersFor(mem, o, gp).includes(pid) && (!x.votes || x.votes[pid] === undefined)) out.push([o, b, gp]); }
+  });
+  return out;
+}
+function pStatus(pid) {
+  const p = PL()[pid]; if (!p || p.removed) return 'gone';
+  if (!p.table) return p.pend ? 'late' : 'wait';
+  const t = TB()[p.table]; if (!t) return 'wait';
+  if (t.state === 'end') return 'end';
+  if (t.state === 'reveal') return (t.ready && t.ready[pid]) ? 'ready' : 'reveal';
+  const own = boardsOf(p.table, t.round)[pid];
+  if (own && own.st === 'write') return 'write';
+  if (votesOf(pid, p.table, t.round).length) return 'vote';
+  if (inboxOf(pid, p.table, t.round).length) return 'guess';
+  return 'idle';
+}
+const STAT = {
+  write: ['✏️ 힌트 쓰는 중', 'need'], guess: ['🤔 맞히는 중', 'need'], vote: ['🗳 판정 투표', 'need'],
+  idle: ['✅ 완료', 'done'], reveal: ['👀 결과 보기', ''], ready: ['👍 준비 완료', 'done'],
+  late: ['⏳ 다음 라운드부터', ''], wait: ['⏳ 자리 기다리는 중', ''], end: ['🏁 끝', 'done'], gone: ['나감', 'off']
+};
+function statChip(pid) {
+  const s = pStatus(pid); const p = PL()[pid]; const [label, cls] = STAT[s] || ['', ''];
+  const off = !isOnline(p);
+  return `<span class="chip ${off ? 'off' : cls}">${off ? '⚪ 접속 끊김 · ' : ''}${label}</span>`;
+}
+const needInput = pid => ['write', 'guess', 'vote'].includes(pStatus(pid));
+
+/* ================================================================
+   선생님(호스트) 엔진 — 진행은 선생님 화면이 맡습니다
+   ================================================================ */
+async function createRoom() {
+  let code = '';
+  for (let i = 0; i < 20; i++) { code = String(Math.floor(1000 + Math.random() * 9000)); if (!(await DB.get(ROOT + '/' + code + '/meta'))) break; }
+  const hostId = rid('h');
+  await DB.set(ROOT + '/' + code, { meta: { hostId, status: 'lobby', createdAt: now(), settings: defaultSettings() } });
+  localStorage.setItem('eraser_host_' + code, hostId);
+  localStorage.setItem('eraser_last_host', code);
+  enterRoom(code, 'host');
+}
+function resumeHost(code) {
+  DB.get(ROOT + '/' + code + '/meta').then(m => {
+    if (!m) return toast('그 방이 없어요');
+    if (localStorage.getItem('eraser_host_' + code) !== m.hostId) return toast('이 기기에서 만든 방이 아니에요');
+    enterRoom(code, 'host');
+  });
+}
+function autoGroups(ids, size) {
+  const n = ids.length; let t = Math.max(1, Math.round(n / size));
+  t = Math.max(t, Math.ceil(n / 6)); t = Math.min(t, Math.max(1, Math.floor(n / 3)));
+  const g = Array.from({ length: t }, () => []); shuffle(ids).forEach((id, i) => g[i % t].push(id)); return g;
+}
+function activeIds() { return Object.entries(PL()).filter(([id, p]) => !p.removed).map(([id]) => id); }
+
+async function makePreview() {
+  const ids = activeIds(); if (ids.length < 3) return toast('3명 이상 들어와야 모둠을 나눌 수 있어요');
+  const g = autoGroups(ids, ST().tableSize); const pv = {}; g.forEach((arr, i) => arr.forEach(id => pv[id] = i));
+  await DB.update(roomP() + '/meta', { preview: pv, groups: g.length });
+}
+async function startGame() {
+  const ids = activeIds(); if (ids.length < 3) return toast('3명 이상 있어야 시작할 수 있어요');
+  const m = meta(); let groups;
+  if (m.preview && m.groups) {
+    groups = Array.from({ length: m.groups }, () => []);
+    ids.forEach(id => { const gi = m.preview[id]; if (gi != null && groups[gi]) groups[gi].push(id); else groups.reduce((a, b) => a.length <= b.length ? a : b).push(id); });
+    groups = groups.filter(g => g.length);
+    if (groups.some(g => g.length < 2)) return toast('혼자인 모둠이 있어요. 모둠을 다시 나눠 주세요');
+  } else groups = autoGroups(ids, ST().tableSize);
+  await DB.update(roomP(), { tables: null, boards: null });
+  const up = {}; const T = now();
+  const ctx = { deck: clone(m.deck) || {}, bank: buildBank(ST()) };
+  groups.forEach((g, i) => {
+    const tid = 't' + (i + 1);
+    g.forEach(id => { up[`players/${id}/table`] = tid; up[`players/${id}/pend`] = null; up[`players/${id}/rd`] = null; });
+    deal(tid, { no: i + 1, members: g, round: 0, turns: {} }, 1, g, up, ctx, T);
+  });
+  up['meta/deck'] = ctx.deck; up['meta/status'] = 'playing'; up['meta/startedAt'] = T; up['meta/preview'] = null; up['meta/groups'] = null;
+  await DB.update(roomP(), up);
+}
+function drawWord(ctx, cat) {
+  const list = ctx.bank[cat]; let d = ctx.deck[cat];
+  if (!d || !d.order || d.pos >= d.order.length || d.n !== list.length) d = ctx.deck[cat] = { order: shuffle([...Array(list.length).keys()]), pos: 0, n: list.length };
+  const w = list[d.order[d.pos++]]; return { w: w.w, a: w.a || [], t: TRANS[w.w] || [] };
+}
+const drawCard = ctx => CATS.map(c => drawWord(ctx, c.id));
+function deal(tid, t, round, members, up, ctx, T) {
+  const st = ST(); const turns = Object.assign({}, t.turns || {}); let owners;
+  if (st.mode === 'simul') owners = members.slice();
+  else {
+    const s = members.indexOf(t.lastOwner) + 1; const order = members.slice(s).concat(members.slice(0, s));
+    const min = Math.min(...order.map(id => turns[id] || 0)); owners = [order.find(id => (turns[id] || 0) === min)];
+  }
+  owners.forEach(o => turns[o] = (turns[o] || 0) + 1);
+  const n = members.length;
+  owners.forEach(o => {
+    const i = members.indexOf(o); const path = []; for (let k = 1; k < n; k++) path.push(members[(i + k) % n]);
+    up[`boards/${tid}/r${round}/${o}`] = { owner: o, card: drawCard(ctx), rc: 0, need: n, path, ptr: 0, st: 'write', t0: T, mv: T };
+  });
+  up[`tables/${tid}`] = { no: t.no, members, round, state: 'play', revealUntil: 0, turns, lastOwner: owners[owners.length - 1], startedAt: T };
+}
+function isSimilar(b, text) {
+  // 글자가 같지는 않지만 비슷한 답(포함 관계이거나 글자가 절반 이상 겹침)만 투표로 보냄
+  const g = norm(text); if (!g) return false;
+  return [b.answer, ...(b.alts || [])].map(norm).some(a => {
+    if (!a) return false;
+    if (g.includes(a) || a.includes(g)) return true;
+    const pool = [...a]; let common = 0;
+    [...g].forEach(ch => { const i = pool.indexOf(ch); if (i >= 0) { common++; pool.splice(i, 1); } });
+    return common / Math.max(a.length, g.length) >= 0.5;
+  });
+}
+function isMatch(b, text) { const n = norm(text); if (!n) return false; return [b.answer, ...(b.alts || [])].map(norm).includes(n); }
+function skipUpdates(base, b, h, up) {
+  // h 학생 차례를 건너뛰기: 빈 답 + 남은 힌트 중 하나 지우기
+  up[`${base}/guesses/${h}`] = { t: '', skip: true, at: now() };
+  const last = b.ptr >= (b.path || []).length - 1;
+  if (!last) { const vis = (b.clues || []).map((c, i) => c.e ? -1 : i).filter(i => i >= 0); if (vis.length > 1) { const i = vis[Math.floor(Math.random() * vis.length)]; up[`${base}/clues/${i}/e`] = h; up[`${base}/clues/${i}/s`] = b.ptr + 1; } }
+}
+
+let ticking = false;
+async function hostTick() {
+  if (S.mode !== 'host' || !S.d || ticking) return;
+  const m = meta(); if (localStorage.getItem('eraser_host_' + S.code) !== m.hostId) return;
+  ticking = true;
+  try {
+    const up = {}; const T = now(); const st = ST(); const P = PL(); const tables = TB();
+    if (T - (m.hostSeen || 0) > 8000) up['meta/hostSeen'] = T;
+    if (m.status === 'lobby') {
+      if (m.preview && m.groups) {
+        const cnt = Array(m.groups).fill(0); Object.values(m.preview).forEach(g => { if (cnt[g] != null) cnt[g]++; });
+        activeIds().forEach(id => { if (m.preview[id] == null) { const gi = cnt.indexOf(Math.min(...cnt)); cnt[gi]++; up[`meta/preview/${id}`] = gi; } });
+      }
+    }
+    if (m.status === 'playing') {
+      const ctx = { deck: clone(m.deck) || {}, bank: buildBank(st) }; let dealt = false, deckDirty = false;
+      // 1) 늦게 들어온 학생 배정
+      const pendCount = tid => Object.values(P).filter(p => p.pend === tid && !p.removed).length;
+      const loose = Object.entries(P).filter(([id, p]) => !p.removed && !p.table && !p.pend).map(([id]) => id);
+      const left = [];
+      loose.forEach(id => {
+        const cands = Object.entries(tables).filter(([tid, t]) => t.state !== 'end' && ((t.members || []).length + pendCount(tid) + Object.keys(up).filter(k => up[k] === tid && k.endsWith('/pend')).length) < 6);
+        if (!cands.length) { left.push(id); return; }
+        cands.sort((a, b) => (a[1].members || []).length - (b[1].members || []).length);
+        up[`players/${id}/pend`] = cands[0][0];
+      });
+      if (left.length >= 3) {
+        const no = Math.max(0, ...Object.values(tables).map(t => t.no || 0)) + 1; const tid = 't' + no;
+        left.forEach(id => { up[`players/${id}/table`] = tid; up[`players/${id}/pend`] = null; });
+        deal(tid, { no, members: left, round: 0, turns: {} }, 1, left, up, ctx, T); dealt = true;
+      }
+      // 2) 모둠별 진행
+      let allEnd = true;
+      for (const [tid, t] of Object.entries(tables)) {
+        const members = (t.members || []).filter(id => P[id] && !P[id].removed);
+        if (t.state !== 'end') allEnd = false;
+        if (t.state === 'play') {
+          const bs = boardsOf(tid, t.round); let allDone = true;
+          for (const [o, b] of Object.entries(bs)) {
+            const base = `boards/${tid}/r${t.round}/${o}`;
+            if (b.st === 'write') {
+              const op = P[o];
+              if (!members.includes(o) || (st.autoSkip && op && T - (op.seen || 0) > 90000 && T - (b.t0 || 0) > 90000)) { up[base] = null; continue; }
+              if (b.req) {
+                // 카드 바꾸기 요청: 게임 전체에서 정해진 횟수까지
+                const used = (op && op.rd) || 0;
+                if (used < (st.redraws ?? 4)) { up[base + '/card'] = drawCard(ctx); up[base + '/rc'] = (b.rc || 0) + 1; up[`players/${o}/rd`] = used + 1; deckDirty = true; }
+                up[base + '/req'] = null;
+              }
+              allDone = false; continue;
+            }
+            if (b.st === 'pass') {
+              let ptr = b.ptr, ch = false; const path = b.path || [];
+              while (ptr < path.length) {
+                const h = path[ptr], hp = P[h];
+                if (!members.includes(h) || !hp || hp.removed) { ptr++; ch = true; continue; }
+                if (st.autoSkip && T - (hp.seen || 0) > 60000 && T - (b.mv || 0) > 60000) { skipUpdates(base, Object.assign({}, b, { ptr }), h, up); ptr++; ch = true; continue; }
+                break;
+              }
+              if (ch) { up[`${base}/ptr`] = ptr; up[`${base}/mv`] = T; if (ptr >= path.length) up[`${base}/st`] = 'judge'; }
+              allDone = false; continue;
+            }
+            if (b.st === 'judge') {
+              const g = b.guesses || {}; let pending = false;
+              for (const gp in g) {
+                const x = g[gp]; if (x.ok === true || x.ok === false) continue;
+                const gb = `${base}/guesses/${gp}`;
+                if (x.skip || !norm(x.t)) { up[gb + '/ok'] = false; continue; }
+                if (isMatch(b, x.t)) { up[gb + '/ok'] = true; up[gb + '/auto'] = true; continue; }
+                if (!st.vote || !isSimilar(b, x.t)) { up[gb + '/ok'] = false; continue; }
+                if (!x.pend) { up[gb + '/pend'] = true; pending = true; continue; }
+                const voters = votersFor(members, o, gp).filter(v => isOnline(P[v]));
+                const votes = x.votes || {};
+                if (voters.every(v => votes[v] !== undefined)) {
+                  const vals = Object.values(votes); const yes = vals.filter(v => v === true).length, no = vals.filter(v => v === false).length;
+                  up[gb + '/ok'] = yes > 0 && yes >= no;
+                } else pending = true;
+              }
+              if (!pending) up[`${base}/st`] = 'done'; else allDone = false;
+              continue;
+            }
+          }
+          if (allDone) {
+            const n = Object.keys(bs).filter(o => up[`boards/${tid}/r${t.round}/${o}`] !== null).length;
+            up[`tables/${tid}/state`] = 'reveal'; up[`tables/${tid}/revealUntil`] = T + (n ? st.revealSec : 3) * 1000; up[`tables/${tid}/ready`] = null;
+          }
+        } else if (t.state === 'reveal') {
+          const onl = members.filter(id => isOnline(P[id]));
+          if (T >= (t.revealUntil || 0) || (onl.length && onl.every(id => t.ready && t.ready[id]))) {
+            let mem = members.slice();
+            Object.entries(P).forEach(([id, p]) => { if (p.pend === tid && !p.removed && !mem.includes(id)) { mem.push(id); up[`players/${id}/table`] = tid; up[`players/${id}/pend`] = null; } });
+            const turns = t.turns || {};
+            let end = st.mode === 'simul' ? t.round >= st.rounds : mem.every(id => (turns[id] || 0) >= st.turnsEach);
+            if (mem.length < 2) end = true;
+            if (end) up[`tables/${tid}`] = Object.assign({}, t, { members: mem, state: 'end', ready: null });
+            else { deal(tid, t, t.round + 1, mem, up, ctx, T); dealt = true; }
+          }
+        }
+      }
+      if (dealt || deckDirty) up['meta/deck'] = ctx.deck;
+      if (allEnd && Object.keys(tables).length && !dealt) up['meta/status'] = 'ended';
+    }
+    if (Object.keys(up).length) await DB.update(roomP(), up);
+  } catch (e) { console.error(e); }
+  ticking = false;
+}
+
+/* ----- 선생님 조작 ----- */
+async function hostSkip(pid) {
+  const p = PL()[pid]; if (!p || !p.table) return; const t = TB()[p.table]; if (!t || t.state !== 'play') return;
+  const up = {}; const bs = boardsOf(p.table, t.round);
+  const own = bs[pid]; if (own && own.st === 'write') up[`boards/${p.table}/r${t.round}/${pid}`] = null;
+  inboxOf(pid, p.table, t.round).forEach(([o, b]) => {
+    const base = `boards/${p.table}/r${t.round}/${o}`; skipUpdates(base, b, pid, up);
+    up[base + '/ptr'] = b.ptr + 1; up[base + '/mv'] = now(); if (b.ptr + 1 >= (b.path || []).length) up[base + '/st'] = 'judge';
+  });
+  votesOf(pid, p.table, t.round).forEach(([o, b, gp]) => { up[`boards/${p.table}/r${t.round}/${o}/guesses/${gp}/votes/${pid}`] = 'x'; });
+  if (Object.keys(up).length) { await DB.update(roomP(), up); toast(p.name + ' 차례를 건너뛰었어요'); }
+}
+async function hostRemove(pid) {
+  const p = PL()[pid]; if (!p) return;
+  if (!confirm(`${p.name} 학생을 방에서 내보낼까요?`)) return;
+  if (meta().status === 'lobby') { await DB.update(roomP(), { [`players/${pid}`]: null, [`meta/preview/${pid}`]: null }); return; }
+  const up = { [`players/${pid}/removed`]: true, [`players/${pid}/pend`]: null };
+  if (p.table && TB()[p.table]) up[`tables/${p.table}/members`] = (TB()[p.table].members || []).filter(x => x !== pid);
+  await DB.update(roomP(), up);
+}
+async function hostVerdict(tid, r, o, gp, ok) { await DB.update(roomP(), { [`boards/${tid}/r${r}/${o}/guesses/${gp}/ok`]: ok }); }
+async function hostEnd() { if (!confirm('게임을 여기서 끝내고 최종 순위를 볼까요?')) return; await DB.update(roomP() + '/meta', { status: 'ended' }); }
+async function hostReset() {
+  if (!confirm('같은 학생들로 새 게임을 준비할까요? (점수가 0점이 돼요)')) return;
+  const up = { tables: null, boards: null, 'meta/status': 'lobby', 'meta/preview': null, 'meta/groups': null };
+  Object.entries(PL()).forEach(([id, p]) => { if (p.removed) up[`players/${id}`] = null; else { up[`players/${id}/table`] = ''; up[`players/${id}/pend`] = null; up[`players/${id}/rd`] = null; } });
+  await DB.update(roomP(), up);
+}
+async function setSetting(k, v) { await DB.update(roomP() + '/meta/settings', { [k]: v }); }
+
+/* ================================================================
+   학생 동작
+   ================================================================ */
+async function joinRoom(code, name) {
+  code = String(code).trim(); name = String(name).trim().slice(0, 12);
+  if (!/^\d{4}$/.test(code)) return toast('참여 코드 4자리를 입력하세요');
+  if (!name) return toast('이름을 입력하세요');
+  const m = await DB.get(ROOT + '/' + code + '/meta'); if (!m) return toast('그 방을 찾을 수 없어요');
+  const P = (await DB.get(ROOT + '/' + code + '/players')) || {};
+  const saved = sessionStorage.getItem('eraser_pid_' + code);
+  const same = Object.entries(P).find(([id, p]) => !p.removed && norm(p.name) === norm(name));
+  let pid;
+  if (same) {
+    pid = same[0];
+    if (saved !== pid && now() - (same[1].seen || 0) < 25000 && !confirm(`'${same[1].name}' 이름으로 접속 중인 기기가 있어요.\n내가 맞다면 [확인]을 눌러 이어서 할게요.`)) return;
+    await DB.update(`${ROOT}/${code}/players/${pid}`, { seen: now() });
+  } else {
+    pid = rid('p');
+    await DB.set(`${ROOT}/${code}/players/${pid}`, { name, joinedAt: now(), seen: now(), table: '' });
+  }
+  sessionStorage.setItem('eraser_pid_' + code, pid);
+  localStorage.setItem('eraser_last_name', name);
+  S.pid = pid; enterRoom(code, 'player');
+}
+let hb;
+function heartbeat() {
+  clearInterval(hb);
+  const beat = () => { if (S.mode === 'player' && S.pid && S.code) DB.update(`${roomP()}/players/${S.pid}`, { seen: now() }); };
+  beat(); hb = setInterval(beat, 9000);
+}
+function myCtx() { const p = PL()[S.pid]; if (!p || !p.table) return null; const t = TB()[p.table]; if (!t) return null; return { p, tid: p.table, t, r: t.round }; }
+
+/* 힌트 규칙 검사: 정답의 일부라도 그대로 쓰기 금지, 단순 번역 금지 */
+function clueProblem(clue, item) {
+  const raw = String(clue || ''); const c = norm(raw); if (!c) return '';
+  if (/[\u3040-\u30ff\u3400-\u9fff]/.test(raw)) return '한자나 일본어로 바꿔 쓴 힌트는 안 돼요';
+  const ko = [item.w, ...(item.a || [])].filter(w => !/^[a-z0-9]+$/.test(norm(w)));
+  for (const w of ko) {
+    const wn = norm(w); if (!wn) continue;
+    if (c.includes(wn) || wn.includes(c)) return `정답 단어를 (일부라도) 그대로 쓸 수 없어요`;
+    for (const tk of String(w).toLowerCase().split(/\s+/).map(norm).filter(Boolean))
+      for (let i = 0; i + 2 <= tk.length; i++) if (c.includes(tk.slice(i, i + 2))) return `'${tk.slice(i, i + 2)}'는 정답의 일부라서 쓸 수 없어요`;
+  }
+  const latinWords = raw.toLowerCase().match(/[a-z0-9]+/g) || []; const latinJoined = latinWords.join('');
+  const trs = [...(item.t || []), ...(item.a || []).filter(w => /^[a-z0-9]+$/.test(norm(w)))];
+  for (const t of trs) {
+    const tn = norm(t); if (!tn) continue;
+    if (/^[a-z0-9]+$/.test(tn)) { if (latinWords.includes(tn) || (tn.length >= 4 && latinJoined.includes(tn))) return '정답을 다른 나라 말로 바꿔 쓴 힌트는 안 돼요'; }
+    else if (c.includes(tn)) return '정답을 영어 발음 그대로 쓴 힌트는 안 돼요';
+  }
+  return '';
+}
+function checkClueInputs() {
+  const c = myCtx(); if (!c) return; const b = boardsOf(c.tid, c.r)[S.pid]; if (!b || b.st !== 'write') return;
+  const item = S.pick >= 0 ? b.card[S.pick] : null;
+  document.querySelectorAll('.cluein .row').forEach(row => {
+    const inp = row.querySelector('input'); const msg = row.nextElementSibling;
+    const p = item && inp.value.trim() ? clueProblem(inp.value, item) : '';
+    inp.classList.toggle('bad', !!p); if (msg && msg.classList.contains('cmsg')) msg.textContent = p ? '⚠️ ' + p : '';
+  });
+}
+async function submitClues() {
+  const c = myCtx(); if (!c) return; const b = boardsOf(c.tid, c.r)[S.pid]; if (!b || b.st !== 'write') return;
+  if (S.pick < 0) return toast('설명할 단어를 먼저 골라 주세요');
+  const word = b.card[S.pick].w; const ins = [...document.querySelectorAll('.cluein input')];
+  const clues = ins.map(i => i.value.trim());
+  if (clues.some(x => !x)) return toast(`힌트 ${b.need}개를 모두 써 주세요`);
+  const ns = clues.map(norm);
+  if (new Set(ns).size !== ns.length) return toast('같은 힌트가 두 번 있어요');
+  for (let i = 0; i < clues.length; i++) { const pr = clueProblem(clues[i], b.card[S.pick]); if (pr) { checkClueInputs(); return toast(`힌트 ${i + 1}: ${pr}`); } }
+  const btn = $('#subClues'); if (btn) btn.disabled = true;
+  const r = await DB.tx(`${roomP()}/boards/${c.tid}/r${c.r}/${S.pid}`, x => {
+    if (!x || x.st !== 'write') return;
+    const pk = x.card[S.pick];
+    x.pick = S.pick; x.answer = pk.w; x.alts = [...(pk.a || []), ...(pk.t || [])]; x.cat = CATS[S.pick].id;
+    x.clues = clues.map(t => ({ t, e: '' })); x.ptr = 0; x.mv = now(); x.st = (x.path || []).length ? 'pass' : 'judge';
+    return x;
+  });
+  if (!r.committed) { toast('다시 한 번 눌러 주세요'); if (btn) btn.disabled = false; }
+}
+function redrawLeft() { const p = PL()[S.pid] || {}; return Math.max(0, (ST().redraws ?? 4) - (p.rd || 0)); }
+async function redraw() {
+  const c = myCtx(); if (!c) return;
+  if (redrawLeft() <= 0) return toast('카드 바꾸기를 다 썼어요');
+  await DB.tx(`${roomP()}/boards/${c.tid}/r${c.r}/${S.pid}`, x => { if (!x || x.st !== 'write' || x.req) return; x.req = true; return x; });
+  S.pick = -1;
+}
+async function submitGuess(o, ptr) {
+  const c = myCtx(); if (!c) return; const b = boardsOf(c.tid, c.r)[o]; if (!b || b.st !== 'pass' || b.ptr !== ptr) return;
+  const last = ptr >= b.path.length - 1;
+  const g = ($('#guessIn') || {}).value || ''; const guess = g.trim();
+  if (!last && S.erase < 0) return toast('지울 힌트를 하나 골라 주세요 🧽');
+  if (!guess && !confirm('답을 비워 두고 넘길까요?')) return;
+  const btn = $('#subGuess'); if (btn) btn.disabled = true;
+  const ei = S.erase;
+  const doIt = async () => {
+    const r = await DB.tx(`${roomP()}/boards/${c.tid}/r${c.r}/${o}`, x => {
+      if (!x || x.st !== 'pass' || x.path[x.ptr] !== S.pid) return;
+      x.guesses = x.guesses || {}; x.guesses[S.pid] = { t: guess.slice(0, 30), at: now() };
+      if (!last && x.clues[ei] && !x.clues[ei].e) { x.clues[ei].e = S.pid; x.clues[ei].s = x.ptr + 1; }
+      x.ptr++; x.mv = now(); if (x.ptr >= x.path.length) x.st = 'judge';
+      return x;
+    });
+    if (!r.committed) { toast('이미 넘어간 보드예요'); }
+  };
+  if (!last) { const el = document.querySelector(`.clue[data-i="${ei}"]`); if (el) { el.classList.remove('sel'); el.classList.add('erasing'); } setTimeout(doIt, 800); }
+  else doIt();
+}
+async function vote(o, gp, val) {
+  const c = myCtx(); if (!c) return;
+  await DB.update(roomP(), { [`boards/${c.tid}/r${c.r}/${o}/guesses/${gp}/votes/${S.pid}`]: val });
+}
+async function ready() { const c = myCtx(); if (!c) return; await DB.update(roomP(), { [`tables/${c.tid}/ready/${S.pid}`]: true }); }
+
+/* ================================================================
+   방 들어가기 / 구독
+   ================================================================ */
+function enterRoom(code, mode) {
+  S.code = code; S.mode = mode; S.d = null;
+  if (S.unsub) S.unsub();
+  S.unsub = DB.on(ROOT + '/' + code, v => { S.d = v; render(); if (S.mode === 'host') hostTick(); });
+  const u = new URL(location.href); u.search = ''; u.searchParams.set('room', code);
+  if (mode === 'board') u.searchParams.set('view', 'board');
+  if (mode === 'host') u.searchParams.set('host', '1');
+  if (TEST && QS.get('test') === '1') u.searchParams.set('test', '1');
+  history.replaceState(null, '', u);
+  if (mode === 'player') heartbeat();
+  if (mode === 'board') { S.chalk = true; S.scale = +(localStorage.getItem('eraser_scale') || 1.2); }
+  render();
+}
+function leave() {
+  if (S.unsub) S.unsub(); S.unsub = null; clearInterval(hb);
+  S.mode = 'home'; S.code = ''; S.d = null; S.chalk = false;
+  history.replaceState(null, '', location.pathname + (TEST && QS.get('test') === '1' ? '?test=1' : ''));
+  render();
+}
+const joinURL = () => { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('room', S.code); if (QS.get('test') === '1') u.searchParams.set('test', '1'); return u.toString(); };
+
+/* ================================================================
+   화면 그리기
+   ================================================================ */
+function mount(el, key, html) { if (!el) return; if (el._key !== key) { el.innerHTML = html; el._key = key; } }
+const testBar = () => TEST ? `<div class="testbar">🧪 테스트 모드 — 같은 브라우저의 탭끼리만 연결돼요. 수업에서 쓰려면 Firebase 설정을 넣어 주세요. <a href="#" data-act="fbhelp">설정 방법</a></div>` : '';
+const logo = (cls = '') => `<span class="logo ${cls}">ERASER</span>`;
+const catBadge = (cid, hide) => { if (hide) return `<span class="catb q">❓ 카테고리 비밀</span>`; const c = catOf(cid); return `<span class="catb" style="--c:${c.c}">${c.icon} ${c.name}</span>`; };
+const nameOf = id => { const p = PL()[id]; return p ? esc(p.name) : '?'; };
+
+function render() {
+  const app = $('#app');
+  document.documentElement.style.setProperty('--scale', S.mode === 'board' || S.chalk ? S.scale : 1);
+  if (S.mode === 'home') return mount(app, 'home', homeHTML());
+  if (!S.d) return mount(app, 'loading', `${testBar()}<div class="home"><div class="hero">${logo()}<p>불러오는 중…</p></div></div>`);
+  if (!S.d.meta) return mount(app, 'noroom', `<div class="home"><div class="hero">${logo()}<p>방이 사라졌어요.</p><p><button class="btn" data-act="leave">처음으로</button></p></div></div>`);
+  if (S.mode === 'player') return renderPlayer(app);
+  if (S.mode === 'host') return meta().status === 'lobby' ? renderLobby(app) : renderBoardView(app, true);
+  if (S.mode === 'board') renderBoardView(app, false);
+}
+function updCountdowns() { document.querySelectorAll('[data-cd]').forEach(el => { el.textContent = Math.max(0, Math.ceil((+el.dataset.cd - now()) / 1000)); }); }
+
+/* ----- 홈 ----- */
+function homeHTML() {
+  const code = QS.get('room') || '';
+  return `${testBar()}<div class="home">
+  <div class="hero">${logo()}<p>힌트는 점점 지워진다! 남은 힌트로 정답을 맞혀라</p></div>
+  <div class="card joinbox">
+    <input class="inp" id="jCode" inputmode="numeric" maxlength="4" placeholder="참여 코드" value="${esc(code)}">
+    <input class="inp" id="jName" maxlength="12" placeholder="내 이름" style="margin-top:10px" value="${esc(localStorage.getItem('eraser_last_name') || '')}">
+    <button class="btn pink" style="width:100%;margin-top:12px" data-act="join">들어가기</button>
+  </div>
+  <div class="homelinks">
+    <button class="btn ghost" data-act="teacher">🧑‍🏫 선생님</button>
+    <button class="btn ghost" data-act="rules">📖 게임 방법</button>
+  </div>
+  <div class="foot">made by m00n</div>
+  </div>`;
+}
+function teacherMenu() {
+  const last = localStorage.getItem('eraser_last_host');
+  modal(`<h2 style="margin-top:0">🧑‍🏫 선생님</h2>
+   <button class="btn" style="width:100%" data-act="create">새 방 만들기</button>
+   ${last ? `<button class="btn ghost" style="width:100%;margin-top:10px" data-act="resume" data-code="${esc(last)}">${esc(last)}번 방 다시 열기</button>` : ''}
+   <h3 style="margin:20px 0 6px">🖥 전자칠판으로 보기</h3>
+   <div style="display:flex;gap:8px"><input class="inp" id="bCode" inputmode="numeric" maxlength="4" placeholder="참여 코드"><button class="btn ghost" data-act="board" style="flex:none">열기</button></div>
+   <p class="hint" style="color:var(--ink2);font-size:.85em">이레이저(Eraser, Ignasi Ferré) 규칙을 수업용으로 만든 팬메이드 웹앱이에요.</p>`);
+}
+function rulesHTML() {
+  return `<ol>
+  <li><b>출제</b>: 단어 카드에는 카테고리별로 단어가 5개 있어요(🎬영화·만화 🐾동물 🧸사물 🗺️장소·인물 🍙음식). 하나를 골라 <b>모둠 인원 수만큼</b> 힌트를 써요. <b>정답 단어를 일부라도 그대로 쓰거나 다른 말로 단순 번역해 쓰면 안 돼요.</b> (예: 축구공 → '축구', 'ball' ✕)</li>
+  <li><b>넘기기</b>: 보드는 왼쪽 친구에게 차례로 넘어가요. 받은 사람은 남은 힌트를 보고 <b>답을 몰래 적은 뒤, 힌트 하나를 지우고</b> 다음 친구에게 넘겨요. 뒤로 갈수록 힌트가 적어져요!</li>
+  <li><b>점수</b>: 보드가 한 바퀴 돌면 정답 공개! 맞힌 사람은 <b>1점</b>, 출제자는 <b>맞힌 사람 1명당 1점</b>. 글자가 같으면 자동으로 정답, 비슷한 답은 모둠 친구들 투표로 정해요.</li>
+  <li><b>동시 진행</b>: 모두 한꺼번에 출제하고, 각자의 보드가 동시에 돌아요. 내 보드에 힌트를 쓰고, 넘겨받은 친구 보드를 맞히고 지우며 넘겨요. <b>5라운드</b>를 하면 끝나요.</li>
+  <li><b>카드 바꾸기</b>: 원작에서는 못 바꾸지만, 여기서는 게임 전체에서 <b>4번까지</b> 단어 카드를 바꿀 수 있어요.</li>
+  <li><b>어려운 변형</b>: 카테고리를 숨기고 힌트만으로 맞혀요.</li>
+  <li>쉬운 힌트를 지우면 다른 친구가 맞히기 어려워져요. 어떤 힌트를 지울지가 작전이에요!</li></ol>`;
+}
+
+/* ----- 학생 화면 ----- */
+function renderPlayer(app) {
+  const p = PL()[S.pid];
+  mount(app, 'ps-shell', `${testBar()}<div class="ps"><div id="ptop" class="ptop"></div><div id="ptask" class="task"></div><div id="pside" class="side"></div><div class="foot">made by m00n</div></div>`);
+  const top = $('#ptop'), task = $('#ptask'), side = $('#pside');
+  if (!p || p.removed) {
+    top.innerHTML = logo();
+    mount(task, 'removed', `<div class="card waitbox"><div class="big">🚪</div><h2>방에서 나왔어요</h2><p class="hint">다시 들어가려면 처음 화면에서 이름을 입력하세요.</p><button class="btn" data-act="leave">처음으로</button></div>`);
+    side.innerHTML = ''; return;
+  }
+  const sc = calcScores(); const rl = rankList(); const me = rl.find(x => x.id === S.pid);
+  const c = myCtx(); const m = meta();
+  top.innerHTML = `${logo()}<span class="sp"></span>${c ? `<span class="chip">${c.t.no}모둠 · 라운드 ${Math.min(c.t.round, totalRounds(c.t))}/${totalRounds(c.t)}</span>` : ''}
+    <span class="me">${esc(p.name)}</span><span class="score">${sc[S.pid] || 0}점${me && m.status !== 'lobby' ? ` · ${me.rank}등` : ''}</span>`;
+  // 할 일 정하기
+  let v;
+  if (m.status === 'lobby') v = { key: 'lobby', html: `<div class="card waitbox"><div class="big">🧽</div><h2>${esc(p.name)}님, 들어왔어요!</h2><p class="hint">선생님이 시작하면 바로 시작해요.</p>${m.preview && m.preview[S.pid] != null ? `<p><span class="chip">${m.preview[S.pid] + 1}모둠 예정</span></p>` : ''}</div><div class="card rules"><details open><summary>📖 게임 방법</summary>${rulesHTML()}</details></div>` };
+  else if (m.status === 'ended') v = endView();
+  else if (!c) v = { key: 'late' + (p.pend || ''), html: `<div class="card waitbox"><div class="big">⏳</div><h2>${p.pend ? `다음 라운드부터 ${tableNo(p.pend)}모둠으로 들어가요` : '들어갈 모둠 자리를 기다리는 중이에요'}</h2><p class="hint">지금 라운드가 끝나면 자동으로 시작해요.</p></div>` };
+  else v = playView(c);
+  let keep = null;
+  if (v.key !== task._key) {
+    const same = (k) => String(k || '').split(':').slice(0, 3).join(':');
+    if (/^write/.test(v.key) && same(task._key) === same(v.key)) keep = [...document.querySelectorAll('.cluein input')].map(i => i.value);
+    else if (/^(write|guess|vote)/.test(v.key)) ping();
+    S.pick = -1; S.erase = -1;
+  }
+  mount(task, v.key, v.html);
+  if (keep) document.querySelectorAll('.cluein input').forEach((i, n) => { i.value = keep[n] || ''; });
+  // 사이드
+  if (c && m.status !== 'ended') {
+    side.innerHTML = `<div class="card"><h3 style="margin:0 0 8px">${c.t.no}모둠</h3><ul class="mlist">${(c.t.members || []).map(id => `<li class="${id === S.pid ? 'meRow' : ''}"><span class="dot ${isOnline(PL()[id]) ? '' : 'off'}"></span><span class="nm">${nameOf(id)}</span>${statChip(id)}<span class="sc">${sc[id] || 0}</span></li>`).join('')}</ul></div>
+    <div class="card"><h3 style="margin:0 0 8px">🏆 전체 순위</h3><ol class="rank">${rl.slice(0, 5).map(x => rankLi(x)).join('')}${me && me.rank > 5 ? `<li style="background:#ffe3ec">${rankInner(me)}</li>` : ''}</ol></div>`;
+  } else side.innerHTML = '';
+}
+const rankInner = x => `<span class="r">${x.rank}</span><span class="nm">${esc(x.name)}</span>${x.table ? `<span class="t">${tableNo(x.table)}모둠</span>` : ''}<span class="sc">${x.score}</span>`;
+const rankLi = x => `<li>${rankInner(x)}</li>`;
+let lastPing = 0;
+function ping() { if (Date.now() - lastPing < 1500) return; lastPing = Date.now(); try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} }
+
+function playView(c) {
+  const { t, tid, r } = c; const st = ST(); const bs = boardsOf(tid, r);
+  if (t.state === 'end') return { key: 'tend', html: `<div class="card waitbox"><div class="big">🏁</div><h2>우리 모둠은 끝났어요!</h2><p class="hint">다른 모둠이 끝날 때까지 기다려 주세요.</p>${tableRank(tid)}</div>` };
+  if (t.state === 'reveal') return revealView(c);
+  const own = bs[S.pid];
+  if (own && own.st === 'write') return writeView(c, own);
+  const vs = votesOf(S.pid, tid, r);
+  if (vs.length) { const [o, b, gp] = vs[0]; return voteView(b, o, gp, vs.length); }
+  const ib = inboxOf(S.pid, tid, r);
+  if (ib.length) { const [o, b] = ib[0]; return guessView(b, o, ib.length); }
+  // 기다리기
+  const waiting = (t.members || []).filter(id => needInput(id));
+  let mine = '';
+  if (own) {
+    if (own.st === 'pass') mine = `<p>내 보드 ➜ 지금 <b>${nameOf(own.path[own.ptr])}</b>이(가) 보는 중 · 남은 힌트 ${(own.clues || []).filter(x => !x.e).length}개</p>`;
+    else if (own.st === 'judge') mine = `<p>내 보드 ➜ 🗳 판정 중</p>`;
+    else if (own.st === 'done') mine = `<p>내 보드 ➜ ✅ 한 바퀴 다 돌았어요</p>`;
+  } else if (st.mode === 'base') {
+    const ob = Object.values(bs)[0];
+    if (ob) mine = `<p>이번 출제자: <b>${nameOf(ob.owner)}</b> ${ob.st === 'write' ? '(힌트 쓰는 중)' : ''}</p>`;
+  }
+  return { key: 'idle:' + waiting.join(',') + mine, html: `<div class="card waitbox"><div class="big">⏳</div><h2>친구들을 기다리는 중…</h2>${mine}
+    ${waiting.length ? `<p class="hint">아직 입력 안 한 친구</p><div class="names">${waiting.map(id => `<span class="chip need">${nameOf(id)}</span>`).join('')}</div>` : '<p class="hint">곧 다음 단계로 넘어가요!</p>'}</div>` };
+}
+function writeView(c, b) {
+  const st = ST();
+  const html = `<div class="card"><h2><span class="step">1</span>설명할 단어를 고르세요</h2>
+   <div class="cardpick">${b.card.map((w, i) => { const ct = CATS[i]; return `<button class="cp" style="--c:${ct.c}" data-act="pick" data-i="${i}"><span class="catb" style="--c:${ct.c}">${ct.icon} ${ct.name}</span><span class="w">${esc(w.w)}</span></button>`; }).join('')}</div>
+   ${(ST().redraws ?? 4) > 0 ? `<button class="btn ghost sm" data-act="redraw" ${b.req || redrawLeft() <= 0 ? 'disabled' : ''}>${b.req ? '🔄 바꾸는 중…' : `🔄 카드 바꾸기 (게임 전체 ${redrawLeft()}번 남음)`}</button>` : ''}
+   <h2 style="margin-top:18px"><span class="step">2</span>힌트 ${b.need}개 쓰기</h2>
+   <p class="hint">한 단어나 짧은 말로 써요. <b>정답 단어의 일부라도 그대로 쓰거나, 영어 등으로 번역해 쓰면 안 돼요.</b> 친구들이 하나씩 지우니까 쉬운 힌트와 어려운 힌트를 섞어 보세요.${st.hideCat ? ' (이번 게임은 카테고리가 비밀이에요!)' : ''}</p>
+   <div class="cluein">${Array.from({ length: b.need }, (_, i) => `<div class="row"><span class="n">${i + 1}</span><input class="inp" maxlength="20" placeholder="힌트 ${i + 1}" autocomplete="off"></div><div class="cmsg"></div>`).join('')}</div>
+   <div class="actions"><button class="btn pink" id="subClues" data-act="subClues">보드 넘기기 ➜</button><span class="hint">${nameOf(b.path[0])}에게 먼저 가요</span></div></div>`;
+  return { key: `write:${c.tid}:${c.r}:${b.rc || 0}:${b.req ? 1 : 0}`, html };
+}
+function nextHolder(b) {
+  const p = myCtx(); const mem = p ? (p.t.members || []) : [];
+  return (b.path || []).slice(b.ptr + 1).find(id => mem.includes(id) && PL()[id] && !PL()[id].removed) || b.path[b.ptr + 1];
+}
+function guessView(b, o, qn) {
+  const st = ST(); const last = b.ptr >= b.path.length - 1;
+  const vis = (b.clues || []).filter(x => !x.e).length;
+  const html = `<div class="actions" style="margin:0 0 10px">${qn > 1 ? `<span class="queue">📥 넘겨받은 보드 ${qn}개 대기 중</span>` : ''}<span class="chip">${b.ptr + 1}번째로 받음 · 남은 힌트 ${vis}개</span></div>
+  <div class="wb"><div class="wb-head"><span class="who">${nameOf(o)}의 보드</span>${catBadge(b.cat, st.hideCat)}</div>
+   <ul class="clues">${(b.clues || []).map((x, i) => x.e ? `<li class="clue gone">.</li>` : `<li class="clue ${last ? '' : 'pick'}" data-i="${i}" ${last ? '' : 'data-act="erase"'}>${esc(x.t)}</li>`).join('')}</ul></div>
+  <div class="card" style="margin-top:26px">
+   <h2><span class="step">1</span>정답이 뭘까요? (몰래 적기)</h2>
+   <input class="inp guessin" id="guessIn" maxlength="30" placeholder="내 답" autocomplete="off">
+   ${last ? `<p class="hint">마지막 순서라 지우지 않고 바로 제출해요.</p>` : `<h2 style="margin-top:16px"><span class="step">2</span>지울 힌트 하나를 위 보드에서 누르세요 🧽</h2><p class="hint">가장 쉬운 힌트를 지우면 다음 친구가 맞히기 어려워져요.</p>`}
+   <div class="actions"><button class="btn pink" id="subGuess" data-act="subGuess" data-o="${o}" data-ptr="${b.ptr}">${last ? '답 제출 ✔' : '지우고 넘기기 ➜'}</button>${last ? '' : `<span class="hint">다음: ${nameOf(nextHolder(b))}</span>`}</div></div>`;
+  return { key: `guess:${o}:${b.ptr}:${b.st}`, html };
+}
+function voteView(b, o, gp, qn) {
+  const g = b.guesses[gp];
+  const html = `<div class="card votebox">${qn > 1 ? `<span class="queue">🗳 투표 ${qn}개</span>` : ''}<h2>비슷한 답 판정 투표</h2>
+   <p>${nameOf(o)}의 정답</p><div class="answer">${esc(b.answer)}</div>
+   <p>${nameOf(gp)}의 답</p><div class="gq">${esc(g.t)}</div>
+   <p class="hint">같은 뜻이면 인정해 주세요. 찬성이 반대보다 같거나 많으면 정답이 돼요.</p>
+   <div class="actions" style="justify-content:center"><button class="btn ok" data-act="vote" data-o="${o}" data-g="${gp}" data-v="1">⭕ 인정</button><button class="btn no" data-act="vote" data-o="${o}" data-g="${gp}" data-v="0">❌ 아니요</button></div></div>`;
+  return { key: `vote:${o}:${gp}`, html };
+}
+function boardResultHTML(b, o, roundPts) {
+  const g = b.guesses || {}; const ok = Object.values(g).filter(x => x.ok === true).length;
+  if (!b.clues) return `<div class="wb reveal"><div class="wb-head"><span class="who">${nameOf(o)}의 보드</span></div><p class="hint">힌트를 쓰지 않아 건너뛴 문제예요.</p></div>`;
+  return `<div class="wb reveal"><div class="wb-head"><span class="who">${nameOf(o)}의 문제</span>${catBadge(b.cat)}</div>
+   <div class="answer">${esc(b.answer)}</div>
+   <ul class="clues">${b.clues.map(x => `<li class="clue ${x.e ? 'struck' : ''}">${esc(x.t)}${x.e ? `<span class="by">${x.s}번째 · ${nameOf(x.e)} 지움</span>` : ''}</li>`).join('')}</ul>
+   <ul class="glist">${(b.path || []).filter(id => g[id]).map(id => { const x = g[id]; return `<li><span class="mk ${x.ok ? 'o' : 'x'}">${x.ok ? '⭕' : '❌'}</span><b>${nameOf(id)}</b><span class="g">${x.skip ? '(건너뜀)' : esc(x.t || '(빈칸)')}</span>${x.ok && !x.auto ? '<span class="chip">투표 인정</span>' : ''}${x.ok ? '<span class="chip done">+1</span>' : ''}</li>`; }).join('')}</ul>
+   <div class="pts">${nameOf(o)} +${ok}점 (맞힌 사람 ${ok}명)</div></div>`;
+}
+function revealView(c) {
+  const { t, tid, r } = c; const bs = boardsOf(tid, r);
+  let my = 0; Object.entries(bs).forEach(([o, b]) => { const g = b.guesses || {}; for (const gp in g) if (g[gp].ok === true) { if (gp === S.pid) my++; if (o === S.pid) my++; } });
+  const left = Math.max(0, Math.ceil(((t.revealUntil || 0) - now()) / 1000));
+  const rd = t.ready && t.ready[S.pid];
+  const isLast = ST().mode === 'simul' ? t.round >= ST().rounds : false;
+  const list = Object.entries(bs).sort((a, b) => (t.members || []).indexOf(a[0]) - (t.members || []).indexOf(b[0]));
+  const html = `<div class="card" style="margin-bottom:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div><h2 style="margin:0">🎉 라운드 ${r} 결과</h2><p class="hint" style="margin:4px 0 0">이번 라운드 내 점수 <b>+${my}점</b></p></div><span class="sp" style="flex:1"></span>
+    <span class="count" data-cd="${t.revealUntil || 0}">${left}</span><button class="btn ${rd ? 'ghost' : 'pink'}" data-act="ready" ${rd ? 'disabled' : ''}>${rd ? '기다리는 중…' : isLast ? '결과 확인 👍' : '다음 라운드 준비 👍'}</button></div>
+   <div class="reveals">${list.length ? list.map(([o, b]) => boardResultHTML(b, o)).join('') : '<div class="card">이번 라운드는 건너뛰었어요.</div>'}</div>`;
+  return { key: `reveal:${tid}:${r}:${rd ? 1 : 0}`, html };
+}
+function tableRank(tid) {
+  const t = TB()[tid]; if (!t) return ''; const sc = calcScores();
+  const l = (t.members || []).map(id => ({ id, s: sc[id] || 0 })).sort((a, b) => b.s - a.s);
+  return `<ol class="rank" style="max-width:320px;margin:10px auto 0;text-align:left">${l.map((x, i) => `<li><span class="r">${i + 1}</span><span class="nm">${nameOf(x.id)}</span><span class="sc">${x.s}</span></li>`).join('')}</ol>`;
+}
+function podiumHTML(rl) {
+  const top = rl.slice(0, 3); const o = [top[1], top[0], top[2]];
+  return `<div class="podium">${o.map((x, i) => x ? `<div class="pd p${[2, 1, 3][i]}"><div class="medal">${['🥈', '🥇', '🥉'][i]}</div><b>${esc(x.name)}</b>${x.score}점</div>` : '').join('')}</div>`;
+}
+function endView() {
+  const rl = rankList(); const me = rl.find(x => x.id === S.pid);
+  return { key: 'end', html: `<div class="card waitbox"><h2>🏁 게임 끝!</h2>${podiumHTML(rl)}${me ? `<p style="font-size:1.2em">나는 <b>${me.rank}등</b> · <b>${me.score}점</b></p>` : ''}
+   ${me && me.table ? `<h3>${tableNo(me.table)}모둠 순위</h3>${tableRank(me.table)}` : ''}</div>` };
+}
+
+/* ----- 선생님 대기실 ----- */
+function renderLobby(app) {
+  const st = ST();
+  mount(app, 'lobby-shell', `${testBar()}<div class="host">
+   <div class="bv-top" style="margin-bottom:16px">${logo()}<span class="sp"></span>
+     <button class="btn ghost sm" data-act="openBoard">🖥 칠판 화면 새 탭</button><button class="btn ghost sm" data-act="rules">📖 규칙</button><button class="btn ghost sm" data-act="leave">나가기</button></div>
+   <div class="hl"><div>
+     <div class="card" style="text-align:center"><div class="lbl" style="font-weight:800;color:var(--ink2)">참여 코드</div><div class="codebig">${S.code}</div>
+       <div class="joinurl">${esc(joinURL())}</div><div id="qr"></div></div>
+     <div class="card" style="margin-top:16px" id="hlSet">${settingsHTML(st)}</div>
+   </div><div>
+     <div class="card" id="hlPlayers"></div>
+   </div></div><div class="foot">선생님 화면을 닫으면 게임 진행이 멈춰요 · made by m00n</div></div>`);
+  if (!$('#qr')._done) { $('#qr')._done = 1; makeQR($('#qr'), joinURL()); }
+  syncSettings(st);
+  const ids = activeIds(); const m = meta();
+  let body;
+  if (m.preview && m.groups) {
+    const gs = Array.from({ length: m.groups }, () => []); ids.forEach(id => { const g = m.preview[id]; (gs[g] || gs[0]).push(id); });
+    body = `<p class="hint">학생 이름을 누르면 다음 모둠으로 옮겨져요.</p><div class="groups">${gs.map((g, i) => `<div class="grp"><h4>${i + 1}모둠 <span class="chip">${g.length}명</span></h4><div class="pl">${g.map(id => pchip(id, true)).join('')}</div></div>`).join('')}</div>`;
+  } else body = `<div class="pl">${ids.map(id => pchip(id)).join('') || '<p class="hint">아직 아무도 없어요. 코드를 알려 주세요!</p>'}</div>`;
+  mount($('#hlPlayers'), 'pl:' + body, `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">참여한 학생 <span class="chip">${ids.length}명</span></h3><span style="flex:1"></span>
+    <button class="btn ghost sm" data-act="preview">👥 모둠 ${m.preview ? '다시 ' : ''}나누기</button>${m.preview ? `<button class="btn ghost sm" data-act="unpreview">자동으로</button>` : ''}<button class="btn pink" data-act="start" ${ids.length < 3 ? 'disabled' : ''}>게임 시작 ▶</button></div>
+    <p class="hint">${ids.length < 3 ? '3명 이상 들어오면 시작할 수 있어요.' : `${ST().tableSize}명 정도씩 ${autoGroupsCount(ids.length)}개 모둠으로 나눠져요. 시작 뒤에 들어온 학생은 다음 라운드에 빈 자리로 들어가요.`}</p>${body}
+    ${TEST ? `<p class="hint" style="margin-top:14px">🧪 테스트: 새 탭에서 이 주소를 열고 학생 이름으로 들어가 보세요 → <b>${esc(joinURL())}</b></p>` : ''}`);
+}
+function autoGroupsCount(n) { const size = ST().tableSize; let t = Math.max(1, Math.round(n / size)); t = Math.max(t, Math.ceil(n / 6)); return Math.min(t, Math.max(1, Math.floor(n / 3))); }
+function pchip(id, mv) { const p = PL()[id]; return `<span class="pchip ${mv ? 'mv' : ''}" ${mv ? `data-act="mv" data-id="${id}"` : ''}><span class="dot ${isOnline(p) ? '' : 'off'}"></span>${esc(p.name)}<button data-act="kick" data-id="${id}" title="내보내기">×</button></span>`; }
+function settingsHTML(st) {
+  const sel = (k, arr, lbl) => `<div class="set-row"><label>${lbl}</label><select class="inp" style="width:auto" data-set="${k}">${arr.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>`;
+  return `<h3 style="margin:0 0 8px">⚙️ 게임 설정</h3>
+   <label class="opt"><input type="radio" name="mode" value="simul" data-set="mode"><span><b>동시 진행</b> (기본)<small>모두 한꺼번에 출제하고 보드가 동시에 돌아요.</small></span></label>
+   <label class="opt"><input type="radio" name="mode" value="base" data-set="mode"><span><b>한 명씩 출제</b> (연습용)<small>모둠에서 한 명씩 돌아가며 출제해요. 처음 규칙을 익힐 때만 써 보세요.</small></span></label>
+   ${sel('tableSize', [[3, '3명'], [4, '4명'], [5, '5명'], [6, '6명']], '모둠 인원')}
+   <div id="rowRounds">${sel('rounds', [[1, '1라운드'], [2, '2라운드'], [3, '3라운드'], [4, '4라운드'], [5, '5라운드 (원작)']], '라운드 수')}</div>
+   ${sel('redraws', [[0, '못 바꿈 (원작)'], [1, '1번'], [2, '2번'], [3, '3번'], [4, '4번'], [5, '5번']], '카드 바꾸기')}
+   <div id="rowTurns">${sel('turnsEach', [[1, '1번씩'], [2, '2번씩'], [3, '3번씩']], '출제 횟수')}</div>
+   ${sel('revealSec', [[10, '10초'], [15, '15초'], [20, '20초'], [30, '30초'], [60, '60초']], '결과 보는 시간')}
+   <label class="opt"><input type="checkbox" data-set="hideCat"><span><b>어려운 변형: 카테고리 숨기기</b><small>맞히는 사람에게 카테고리를 알려 주지 않아요.</small></span></label>
+   <label class="opt"><input type="checkbox" data-set="vote"><span><b>비슷한 답은 투표로 인정</b><small>글자가 같으면 자동 정답, 전혀 다르면 자동 오답이에요. 글자가 많이 겹치는 답(예: 홍학 ↔ 플라밍고 홍학)만 모둠 투표로 정해요. 끄면 같은 글자만 정답이에요.</small></span></label>
+   <label class="opt"><input type="checkbox" data-set="autoSkip"><span><b>접속이 끊긴 학생 자동 건너뛰기</b><small>1분 넘게 끊겨 있으면 그 학생 차례를 넘겨요.</small></span></label>
+   <details style="margin-top:8px"><summary style="font-weight:800;cursor:pointer">📝 우리 반 단어 추가하기</summary>
+     <p class="hint">쉼표나 줄바꿈으로 구분해요. 다른 표기나 번역은 <b>세종대왕|세종</b>, <b>사과|apple</b>처럼 써요. 이렇게 쓴 말은 정답으로 인정되고, 힌트로는 쓸 수 없어요.</p>
+     ${CATS.map(c => `<div class="field"><label>${c.icon} ${c.name}</label><textarea class="inp" data-set="custom.${c.id}" placeholder="예) 단어1, 단어2"></textarea></div>`).join('')}
+     <label class="opt"><input type="checkbox" data-set="customOnly"><span><b>기본 단어 빼고 우리 단어만</b><small>단어가 없는 카테고리는 기본 단어를 써요.</small></span></label>
+   </details>`;
+}
+function syncSettings(st) {
+  document.querySelectorAll('[data-set]').forEach(el => {
+    if (el === document.activeElement) return;
+    const k = el.dataset.set; let v = k.startsWith('custom.') ? ((st.custom || {})[k.slice(7)] || '') : st[k];
+    if (el.type === 'radio') el.checked = el.value === v; else if (el.type === 'checkbox') el.checked = !!v; else if (String(el.value) !== String(v ?? '')) el.value = v ?? '';
+  });
+  const rr = $('#rowRounds'), rt = $('#rowTurns'); if (rr) rr.classList.toggle('hidden', st.mode !== 'simul'); if (rt) rt.classList.toggle('hidden', st.mode === 'simul');
+}
+function makeQR(el, text) {
+  const go = () => { try { new QRCode(el, { text, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M }); } catch (e) {} };
+  if (window.QRCode) return go();
+  const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'; s.onload = go; document.head.appendChild(s);
+}
+
+/* ----- 진행 화면 / 전자칠판 화면 ----- */
+function renderBoardView(app, host) {
+  const m = meta(); const st = ST(); const rl = rankList(); const sc = calcScores();
+  const chalk = !host || S.chalk;
+  const tables = sortedTables();
+  let main;
+  if (m.status === 'lobby') main = `<div class="card waitbox"><div class="big">🧽</div><h2>참여 코드 <span class="codebig" style="font-size:2em">${S.code}</span></h2><p>${esc(joinURL())}</p><p class="hint">들어온 학생 ${activeIds().length}명 · 선생님이 시작하면 진행 상황이 나와요</p><div class="names">${activeIds().map(id => `<span class="chip">${nameOf(id)}</span>`).join('')}</div></div>`;
+  else if (m.status === 'ended') main = `<div class="card waitbox"><h2 style="font-size:2em">🏁 최종 결과</h2>${podiumHTML(rl)}<div class="tgrid" style="text-align:left">${tables.map(([tid, t]) => `<div class="tbl"><div class="tbl-h"><b>${t.no}모둠</b></div>${tableRank(tid)}</div>`).join('')}</div>
+     ${host ? `<div class="actions hostonly" style="justify-content:center;margin-top:16px"><button class="btn pink" data-act="reset">🔁 같은 학생들로 다시 하기</button><button class="btn ghost" data-act="leave">나가기</button></div>` : ''}</div>`;
+  else main = `<div class="tgrid">${tables.map(([tid, t]) => tableHTML(tid, t, host && !chalk, sc)).join('')}</div>`;
+  const waitingAll = m.status === 'playing' ? Object.keys(PL()).filter(id => !PL()[id].removed && needInput(id)) : [];
+  const late = Object.entries(PL()).filter(([id, p]) => !p.removed && !p.table && m.status === 'playing');
+  const side = m.status === 'ended' ? '' : `<aside>
+    ${m.status === 'playing' ? `<div class="side-card"><h3>✋ 아직 입력 안 한 학생 <span class="chip need">${waitingAll.length}명</span></h3><div class="pl">${waitingAll.map(id => `<span class="chip need">${tableNo(PL()[id].table)}모둠 ${nameOf(id)} ${STAT[pStatus(id)][0].split(' ')[0]}</span>`).join('') || '<span class="hint">모두 입력했어요 👍</span>'}</div></div>` : ''}
+    <div class="side-card"><h3>🏆 실시간 순위</h3><ol class="rank">${rl.map(rankLi).join('')}</ol></div>
+    ${late.length ? `<div class="side-card"><h3>⏳ 들어올 학생</h3><div class="pl">${late.map(([id, p]) => `<span class="chip">${esc(p.name)}${p.pend ? ` → ${tableNo(p.pend)}모둠` : ''}</span>`).join('')}</div></div>` : ''}
+  </aside>`;
+  const modeTxt = st.mode === 'simul' ? `동시 진행 · ${st.rounds}라운드` : `한 명씩 출제 · ${st.turnsEach}번씩`;
+  const html = `${host ? testBar() : ''}<div class="bv ${chalk ? 'chalk' : ''}">
+   <div class="bv-top">${logo()}<div><div class="lbl">참여 코드</div><div class="code">${S.code}</div></div>
+     <div><div class="lbl">진행</div><b>${modeTxt}${st.hideCat ? ' · 카테고리 비밀' : ''}</b></div><span class="sp"></span>
+     <button class="btn ghost sm" data-act="zoom" data-z="-1">A−</button><button class="btn ghost sm" data-act="zoom" data-z="1">A+</button>
+     <button class="btn ghost sm" data-act="fs">⛶ 전체화면</button>
+     ${host ? `<button class="btn ${chalk ? 'pink' : 'ghost'} sm" data-act="chalk">🖥 ${chalk ? '칠판 모드 끄기' : '칠판 모드'}</button>
+       <span class="hostbar hostonly">${m.status === 'playing' ? `<button class="btn ghost sm" data-act="endGame">게임 끝내기</button>` : ''}<button class="btn ghost sm" data-act="leave">나가기</button></span>` : `<button class="btn ghost sm" data-act="leave">닫기</button>`}
+   </div>
+   <div class="bv-body" style="${m.status === 'ended' ? 'grid-template-columns:1fr' : ''}"><section>${main}</section>${side}</div>
+   <div class="foot">${host && !chalk ? '선생님 화면을 닫으면 게임 진행이 멈춰요 · ' : ''}made by m00n</div></div>`;
+  mount(app, html, html);
+}
+function tableHTML(tid, t, ctrl, sc) {
+  const st = ST(); const bs = boardsOf(tid, t.round); const members = t.members || [];
+  const stTxt = t.state === 'play' ? '<span class="chip need st">진행 중</span>' : t.state === 'reveal' ? `<span class="chip st">🎉 결과 <span data-cd="${t.revealUntil || 0}"></span>초</span>` : '<span class="chip done st">🏁 끝</span>';
+  const mem = `<ul class="mlist">${members.map(id => `<li><span class="dot ${isOnline(PL()[id]) ? '' : 'off'}"></span><span class="nm">${nameOf(id)}</span>${statChip(id)}<span class="sc">${sc[id] || 0}</span>
+     ${ctrl ? `<span class="hostonly">${needInput(id) ? `<button class="xbtn" data-act="skip" data-id="${id}" title="이 학생 차례 건너뛰기">⏭</button>` : ''}<button class="xbtn red" data-act="kick" data-id="${id}" title="내보내기">✕</button></span>` : ''}</li>`).join('')}</ul>`;
+  let minis = '';
+  if (t.state === 'play' || t.state === 'reveal') {
+    minis = `<div class="minis">${Object.entries(bs).sort((a, b) => members.indexOf(a[0]) - members.indexOf(b[0])).map(([o, b]) => {
+      const ct = b.cat ? catOf(b.cat) : null; const color = ct && !st.hideCat ? ct.c : '#9aa6b2';
+      let body = '';
+      if (t.state === 'reveal') {
+        const g = b.guesses || {}; const okN = (b.path || []).filter(id => g[id] && g[id].ok).map(id => nameOf(id));
+        body = b.clues ? `<div class="ans">${esc(b.answer)}</div><div class="h">⭕ ${okN.length ? okN.join(', ') : '아무도 못 맞힘'}</div>` : '<div class="h">건너뜀</div>';
+      } else {
+        const slots = Array.from({ length: b.need }, (_, i) => { const c = (b.clues || [])[i]; return `<span class="${!c ? 'w' : c.e ? 'e' : ''}"></span>`; }).join('');
+        let h = b.st === 'write' ? '✏️ 힌트 쓰는 중' : b.st === 'pass' ? `➜ ${nameOf(b.path[b.ptr])} (${b.ptr + 1}/${b.path.length})` : b.st === 'judge' ? '🗳 판정 중' : '✅ 완료';
+        body = `<div class="slots">${slots}</div><div class="h">${h}</div>`;
+        if (ctrl && b.st === 'judge') {
+          const g = b.guesses || {};
+          body += Object.entries(g).filter(([gp, x]) => x.ok == null && x.pend).map(([gp, x]) => `<div class="pend hostonly">정답 <b>${esc(b.answer)}</b> / ${nameOf(gp)}: <b>${esc(x.t)}</b><div class="hb"><button class="xbtn grn" data-act="verdict" data-t="${tid}" data-r="${t.round}" data-o="${o}" data-g="${gp}" data-v="1">⭕ 인정</button><button class="xbtn red" data-act="verdict" data-t="${tid}" data-r="${t.round}" data-o="${o}" data-g="${gp}" data-v="0">❌</button></div></div>`).join('');
+        }
+      }
+      return `<div class="mini"><div class="o" style="--c:${color}"><i></i>${nameOf(o)}</div>${body}</div>`;
+    }).join('')}</div>`;
+  }
+  return `<div class="tbl"><div class="tbl-h"><b>${t.no}모둠</b><span class="chip">라운드 ${Math.min(t.round, totalRounds(t))}/${totalRounds(t)}</span>${stTxt}</div>${mem}${minis}</div>`;
+}
+
+/* ----- 모달 ----- */
+function modal(html) { $('#modal').innerHTML = html ? `<div class="modal" data-act="closeModal"><div class="card">${html}<div class="actions"><button class="btn" data-act="closeModal">닫기</button></div></div></div>` : ''; }
+function fbHelp() {
+  modal(`<h2>Firebase 설정 방법</h2><ol style="line-height:1.7">
+   <li>다른 웹앱에서 쓰던 Firebase 프로젝트를 그대로 써도 돼요. 콘솔 ▸ 프로젝트 설정 ▸ 내 앱 ▸ <b>SDK 구성</b>을 복사해요.</li>
+   <li>이 HTML 파일 위쪽 <code>const FIREBASE_CONFIG = null;</code>의 <code>null</code> 자리에 붙여 넣어요. <b>databaseURL</b>이 꼭 있어야 해요.</li>
+   <li>Realtime Database 규칙에 이 게임 경로가 열려 있어야 해요. 예:</li></ol>
+   <pre>{
+  "rules": {
+    "eraserRooms": {
+      "$roomId": { ".read": true, ".write": true }
+    }
+  }
+}</pre><p class="hint">이미 다른 게임 규칙이 있으면 그 안에 <code>eraserRooms</code> 부분만 추가하세요.</p>`);
+}
+
+/* ===== 이벤트 ===== */
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const d = a.dataset; const act = d.act;
+  if (act !== 'closeModal' || e.target === a) { /* ok */ }
+  switch (act) {
+    case 'join': joinRoom($('#jCode').value, $('#jName').value); break;
+    case 'teacher': teacherMenu(); break;
+    case 'create': modal(''); createRoom(); break;
+    case 'resume': modal(''); resumeHost(d.code); break;
+    case 'board': { const c = $('#bCode').value.trim(); if (!/^\d{4}$/.test(c)) return toast('코드 4자리를 입력하세요'); DB.get(ROOT + '/' + c + '/meta').then(m => { if (!m) return toast('그 방이 없어요'); modal(''); enterRoom(c, 'board'); }); break; }
+    case 'leave': leave(); break;
+    case 'pick': S.pick = +d.i; document.querySelectorAll('.cp').forEach(x => x.classList.toggle('sel', x === a)); checkClueInputs(); const f = document.querySelector('.cluein input'); if (f && !f.value) f.focus(); break;
+    case 'redraw': redraw(); break;
+    case 'subClues': submitClues(); break;
+    case 'erase': S.erase = +d.i; document.querySelectorAll('.clue.pick').forEach(x => x.classList.toggle('sel', x === a)); break;
+    case 'subGuess': submitGuess(d.o, +d.ptr); break;
+    case 'vote': vote(d.o, d.g, d.v === '1'); break;
+    case 'ready': ready(); break;
+    case 'preview': makePreview(); break;
+    case 'unpreview': DB.update(roomP() + '/meta', { preview: null, groups: null }); break;
+    case 'mv': { if (e.target.closest('button')) return; const m = meta(); const g = ((m.preview[d.id] ?? 0) + 1) % m.groups; DB.update(roomP() + '/meta/preview', { [d.id]: g }); break; }
+    case 'kick': e.stopPropagation(); hostRemove(d.id); break;
+    case 'start': startGame(); break;
+    case 'skip': hostSkip(d.id); break;
+    case 'verdict': hostVerdict(d.t, d.r, d.o, d.g, d.v === '1'); break;
+    case 'endGame': hostEnd(); break;
+    case 'reset': hostReset(); break;
+    case 'chalk': S.chalk = !S.chalk; if (S.chalk && S.scale < 1.15) S.scale = 1.2; if (!S.chalk) S.scale = 1; render(); break;
+    case 'zoom': S.scale = Math.max(0.8, Math.min(2.2, Math.round((S.scale + 0.1 * (+d.z)) * 10) / 10)); localStorage.setItem('eraser_scale', S.scale); render(); break;
+    case 'fs': if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); else document.exitFullscreen(); break;
+    case 'openBoard': { const u = new URL(joinURL()); u.searchParams.set('view', 'board'); window.open(u.toString(), '_blank'); break; }
+    case 'rules': modal(`<h2>📖 게임 방법</h2>${rulesHTML()}`); break;
+    case 'fbhelp': e.preventDefault(); fbHelp(); break;
+    case 'closeModal': if (e.target === a || a.tagName === 'BUTTON') modal(''); break;
+  }
+});
+document.addEventListener('change', e => {
+  const el = e.target; const k = el.dataset && el.dataset.set; if (!k || S.mode !== 'host') return;
+  let v;
+  if (el.type === 'checkbox') v = el.checked; else if (el.type === 'radio') v = el.value; else v = el.value;
+  if (['tableSize', 'rounds', 'turnsEach', 'revealSec', 'redraws'].includes(k)) v = +v;
+  if (k.startsWith('custom.')) DB.update(roomP() + '/meta/settings/custom', { [k.slice(7)]: v });
+  else setSetting(k, v);
+});
+document.addEventListener('input', e => { if (e.target.closest && e.target.closest('.cluein')) checkClueInputs(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const id = e.target.id;
+  if (id === 'jName' || id === 'jCode') joinRoom($('#jCode').value, $('#jName').value);
+  if (id === 'guessIn') { const b = $('#subGuess'); if (b) b.click(); }
+  if (e.target.closest && e.target.closest('.cluein')) { const ins = [...document.querySelectorAll('.cluein input')]; const i = ins.indexOf(e.target); if (i < ins.length - 1) ins[i + 1].focus(); else { const b = $('#subClues'); if (b) b.click(); } }
+});
+setInterval(() => { if (S.mode !== 'home') { render(); hostTick(); } }, 1000);
+const _render = render; render = function () { _render(); updCountdowns(); };
+
+/* ===== 시작 ===== */
+(function boot() {
+  const code = QS.get('room');
+  if (code && QS.get('view') === 'board') return enterRoom(code, 'board');
+  if (code && QS.get('host') === '1' && localStorage.getItem('eraser_host_' + code)) return resumeHost(code);
+  if (code && sessionStorage.getItem('eraser_pid_' + code)) {
+    S.pid = sessionStorage.getItem('eraser_pid_' + code);
+    return DB.get(ROOT + '/' + code + '/players/' + S.pid).then(p => p && !p.removed ? enterRoom(code, 'player') : render());
+  }
+  render();
+})();
+</script>
+</body>
+</html>
